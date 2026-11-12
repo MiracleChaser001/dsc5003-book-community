@@ -1,0 +1,60 @@
+name: Task
+description: A planned work item, owned by one role
+title: "[R?] "
+labels: ["type/task"]
+body:
+  - type: dropdown
+    id: role
+    attributes:
+      label: Owner role
+      description: One task belongs to exactly one role. Do not split a task across two people.
+      options:
+        - R1 Database design
+        - R2 Data engineering
+        - R3 Backend - catalog
+        - R4 Backend - community and experiments
+        - R5 Frontend and integration
+        - R6 Report and video
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - area/db
+        - area/backend
+        - area/frontend
+        - area/data
+        - area/report
+        - area/video
+    validations:
+      required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: What has to exist when this is done
+      description: Describe the finished thing, not the steps.
+      placeholder: A user can search by title, filter by year and change page without losing the filter.
+    validations:
+      required: true
+
+  - type: textarea
+    id: files
+    attributes:
+      label: Files this touches
+      description: Only files this role owns. If another role's file must change, open a task for it.
+      placeholder: app/books.py, docs/api-contract.md
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: How we check it
+      description: Commands to run, or the click path to follow.
+      placeholder: curl "http://localhost:5000/api/books?q=sql&page=2" returns the second page
+    validations:
+      required: true

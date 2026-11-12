@@ -1,0 +1,16 @@
+# Normalise line endings so Windows and macOS members produce identical diffs.
+* text=auto eol=lf
+
+*.sql   text eol=lf
+*.py    text eol=lf
+*.js    text eol=lf
+*.vue   text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+*.yml   text eol=lf
+
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.zip   binary
+*.pdf   binary
