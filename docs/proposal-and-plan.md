@@ -241,12 +241,12 @@ MySQL 8：9 表 + 约束 + 5 索引 + 1 视图
 
 | 代号 | 角色 | 负责范围 | 独占文件 | 负责的报告部分 |
 |---|---|---|---|---|
-| **R1** | 数据库设计 | ER 建模、9 张表 DDL、约束与级联策略、3NF 论证、视图、示例查询、索引设计 | `db/schema.sql`、`db/views.sql`、`db/queries.sql`、`db/indexes.sql`、`db/indexes_drop.sql`、`docs/er-diagram.md` | Database Design：ER、范式论证、索引设计表、示例查询说明 |
-| **R2** | 数据与实验 | **数据集调研与选型**（候选对比、字段核对、许可确认）、下载、清洗、导入脚本、S/L 两档、数据字典；E1 索引实验 | `scripts/import_data.py`、`scripts/bench_index.py`、`data/README.md` | Evaluation 的 E1、数据来源与处理 |
+| **R1** | 数据库设计 | ER 建模、9 张表 DDL、约束与级联策略、3NF 论证、视图、示例查询、索引设计、约束攻击测试 | `db/schema.sql`、`db/views.sql`、`db/queries.sql`、`db/indexes.sql`、`db/indexes_drop.sql`、`docs/er-diagram.md`、`scripts/test_constraints.py` | Database Design：ER、范式论证、约束与索引设计表、示例查询说明 |
+| **R2** | 数据工程 | **数据集调研与选型**（候选对比、字段核对、许可确认）、下载、清洗规则、导入脚本、S/L 两档、数据字典 | `scripts/import_data.py`、`data/README.md` | Database Design 的数据来源与清洗小节 |
 | **R3** | 后端 · 书目 | 项目骨架、数据库连接、注册登录、书目列表/搜索/详情接口、接口清单 | `app/app.py`、`app/db.py`、`app/auth.py`、`app/books.py`、`docs/api-contract.md` | Technical Design：架构、技术栈、系统结构图 |
-| **R4** | 后端 · 互动 | 书评与评分接口、阅读状态接口、我的书架接口、事务边界、约束异常处理；E2 并发实验 | `app/reviews.py`、`app/reading.py`、`scripts/bench_concurrency.py`、`scripts/test_constraints.py` | Evaluation 的 E2、事务与一致性实现 |
-| **R5** | 前端 | 6 个页面、路由与状态、样式、加载/空/错误三态、演示账号与演示数据 | `web/` 全部 | 功能与界面说明、Challenges 中的界面部分 |
-| **R6** | 报告与视频（兼组长） | 报告整合与排版、图表编号、视频脚本与录制剪辑、README、交付检查与链接验证 | `README.md`、`docs/report/`、视频文件 | Overview、Challenges、References、Links，并整合其余章节 |
+| **R4** | 后端 · 互动与评测 | 书评与评分接口、阅读状态接口、我的书架接口、事务边界；E1 索引实验、E2 并发实验 | `app/reviews.py`、`app/reading.py`、`scripts/bench_index.py`、`scripts/bench_concurrency.py` | Evaluation 全章（E1 + E2）、事务与一致性实现 |
+| **R5** | 前端与集成 | 6 个页面、路由与状态、样式、加载/空/错误三态、演示账号与演示数据；主流程端到端走通验收 | `web/` 全部 | 功能与界面说明、Challenges 中的界面部分 |
+| **R6** | 报告与视频（兼组长） | 报告骨架与 Overview/References 先写、后整合排版、图表编号、视频脚本与录制剪辑、README、交付检查与链接验证 | `README.md`、`docs/report/`、视频文件 | Overview、Challenges、References、Links，并整合其余章节 |
 
 ### 5.2 文件归属
 
@@ -254,10 +254,12 @@ MySQL 8：9 表 + 约束 + 5 索引 + 1 视图
 |---|---|---|
 | `db/*.sql` | R1 | 只读 |
 | `docs/er-diagram.md` | R1 | 只读 |
-| `scripts/import_data.py`、`scripts/bench_index.py` | R2 | 只读 |
+| `scripts/test_constraints.py` | R1 | 只读 |
+| `scripts/import_data.py` | R2 | 只读 |
 | `data/README.md` | R2 | 只读 |
 | `app/app.py`、`app/db.py`、`app/auth.py`、`app/books.py` | R3 | 只读 |
-| `app/reviews.py`、`app/reading.py`、`scripts/bench_concurrency.py`、`scripts/test_constraints.py` | R4 | 只读 |
+| `app/reviews.py`、`app/reading.py` | R4 | 只读 |
+| `scripts/bench_index.py`、`scripts/bench_concurrency.py` | R4 | 只读 |
 | `docs/api-contract.md` | R3 | 提修改意见，由 R3 改 |
 | `web/**` | R5 | 只读 |
 | `README.md`、`docs/report/**` | R6 | 只读 |
@@ -266,17 +268,22 @@ MySQL 8：9 表 + 约束 + 5 索引 + 1 视图
 ### 5.3 角色衔接
 
 ```
-R1 schema ──────────┬──► R2 导数据 ──► E1
-                    └──► R3 建接口 ──► R4 写互动接口 ──► E2
-                              │
-                              └──► R5 按接口清单做页面（先用假数据）
-                                        │
-R1–R5 各交一页报告片段 ──────────────────┴──► R6 整合 → 报告 + 视频
+R1 schema ──┬──► R2 清洗导入 ───────────────┐
+            │                              ▼
+            └──► R3 接口 ──► R4 互动接口 ──► E1 / E2
+                      │
+                      └──► R5 页面（先用假数据）──► 主流程走通
+
+R1–R5 各交一页报告片段 ─────────────────────► R6 整合 → 报告 + 视频
 ```
 
 全项目只有两个必须先定的东西：**schema**（R1）和**接口清单**（R3）。这两份定下来后，六条线各自推进，不再互相等待。
 
-### 5.4 人名对照（组会填写）
+### 5.4 一对一兜底
+
+每两人互为 AB 角，只在对方完全失联时启用，平时不介入：R1↔R2（数据库与数据）、R3↔R4（后端）、R5↔R6（界面与文档）。
+
+### 5.5 人名对照（组会填写）
 
 | 成员 | 学号 | 角色 | 备注 |
 |---|---|---|---|
@@ -390,8 +397,8 @@ R1–R5 各交一页报告片段 ───────────────�
 |---|---|---|
 | 1 · 定义 | schema 与 ER 图定稿；20 个接口列清；数据来源选定 | R1、R3、R2 |
 | 2 · 打通 | 空库一条命令建好；S 档数据入库；登录 + 列表 + 详情能跑；前端首页能开 | R1、R2、R3、R5 |
-| 3 · 完整 | 7 项必做全部可用；6 个页面走通；改删书评后平均分正确 | R3、R4、R5 |
-| 4 · 实验 | E1 / E2 数字齐全，脚本可重跑，图表生成 | R2、R4 |
+| 3 · 完整 | 7 项必做全部可用；6 个页面走通；主流程 10 步能一次走完；改删书评后平均分正确 | R3、R4、R5 |
+| 4 · 实验 | E1 / E2 数字齐全，脚本可重跑，图表生成；约束测试全部按预期被拒 | R4、R1 |
 | 5 · 定稿 | 报告成稿、视频成片、README 可用、两个链接可访问 | R6 + 全员交片段 |
 
 阶段 2 之后功能不再扩张；阶段 4 之后只修缺陷、只写文档。
@@ -425,7 +432,7 @@ R1–R5 各交一页报告片段 ───────────────�
 
 | # | 事项 | 说明 |
 |---|---|---|
-| 1 | 6 人对应 R1–R6 的分工（§5.4） | 建议：熟悉 SQL 与建模的做 R1/R2，Python 顺的做 R3/R4，有前端经验的做 R5，英文写作与剪辑强的做 R6 |
+| 1 | 6 人对应 R1–R6 的分工（§5.5） | 建议：熟悉 SQL 与建模的做 R1/R2，Python 顺的做 R3/R4，有前端经验的做 R5，英文写作与剪辑强的做 R6 |
 | 2 | 组长人选 | 默认由 R6 兼任 |
 | 3 | 数据来源 A / B / C（§4.1） | 由 R2 出对比后组内定 |
 | 4 | 报告与视频语言 | 默认英文；若老师接受中文讲解可改 |
