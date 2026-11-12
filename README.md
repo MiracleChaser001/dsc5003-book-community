@@ -22,9 +22,10 @@ Application code is added by R3/R4/R5 per `docs/team-roles.md`.
 | ER diagram | ✅ `docs/er-diagram.md` |
 | API contract (20 endpoints) | ✅ `docs/api-contract.md` |
 | Project plan & roles | ✅ `docs/proposal-and-plan.md` |
+| Python environment | ✅ `.venv` + `requirements.txt` (Flask, PyMySQL, pandas) |
+| Flask app | 🟡 skeleton with `/api/health` — endpoints: R3 / R4 |
+| Vue app | 🟡 scaffold, `npm run build` passes — pages: R5 |
 | Data import script | ⬜ R2 |
-| Flask backend | ⬜ R3 / R4 |
-| Vue frontend | ⬜ R5 |
 | Experiments E1 / E2 | ⬜ R2 / R4 |
 
 ---
