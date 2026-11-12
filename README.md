@@ -23,6 +23,7 @@ Application code is added by R3/R4/R5 per `docs/team-roles.md`.
 | API contract (20 endpoints) | ✅ `docs/api-contract.md` |
 | Project plan & roles | ✅ `docs/proposal-and-plan.md` |
 | Python environment | ✅ `.venv` + `requirements.txt` (Flask, PyMySQL, pandas) |
+| Local MySQL instance (port 3307) | ✅ running, `book_community` created and verified |
 | Flask app | 🟡 skeleton with `/api/health` — endpoints: R3 / R4 |
 | Vue app | 🟡 scaffold, `npm run build` passes — pages: R5 |
 | Data import script | ⬜ R2 |
@@ -58,27 +59,63 @@ Application code is added by R3/R4/R5 per `docs/team-roles.md`.
 MySQL 8.0.16 is the minimum because `CHECK` constraints are only enforced from
 that version onward.
 
+## Local database instance (port 3307)
+
+The group uses its **own** MySQL 8.4 instance, not the machine's `MySQL84`
+service on port 3306, so the project never touches other databases on the
+same laptop.
+
+| Item | Value |
+|---|---|
+| Directory | `C:\Users\Miracle chaser\MySQLBookCommunity` |
+| Port | `3307` (bound to `127.0.0.1` only) |
+| Data directory | `...\MySQLBookCommunity\data` |
+| Config file | `...\MySQLBookCommunity\my.ini` |
+| Server log | `...\MySQLBookCommunity\server.log` |
+| Accounts | `root` (admin) and `book_app` (SELECT / INSERT / UPDATE / DELETE only) |
+
+```bat
+start.bat    :: start it (says "already running" if it is)
+stop.bat     :: stop this instance only — 3306 is untouched
+```
+
+Passwords are **not** committed: they live in `app/.env` and in
+`...\MySQLBookCommunity\LOCAL-SETUP.txt`.
+
 ## Database setup
 
 ```bash
 # 1. create schema (drops and recreates the book_community database)
-mysql -u root -p < db/schema.sql
+mysql -u root -p --port 3307 < db/schema.sql
 
 # 2. add indexes
-mysql -u root -p < db/indexes.sql
+mysql -u root -p --port 3307 < db/indexes.sql
 
 # 3. add the view
-mysql -u root -p < db/views.sql
+mysql -u root -p --port 3307 < db/views.sql
 ```
+
+This has already been done on the current machine. Re-running `schema.sql`
+**drops the database**, so only do it when you mean to start from empty.
 
 Verify:
 
 ```sql
 USE book_community;
-SHOW TABLES;        -- 9 tables
+SHOW TABLES;        -- 9 tables + v_book_detail
 SHOW INDEX FROM books;
 SELECT * FROM v_book_detail LIMIT 5;
 ```
+
+The application connects as `book_app`, never as `root`. That is deliberate:
+the app cannot `DROP` or `ALTER` anything, which is also a point worth making
+in the report.
+
+```bash
+curl http://localhost:5000/api/health
+# {"status":"ok","database":{"connected":true,"objects":10}}
+```
+
 
 ## Data
 
@@ -93,16 +130,17 @@ python scripts/import_data.py --scale L     # full dataset, experiments
 ## Running the application
 
 ```bash
-# backend
+# backend (the .venv already exists on this machine — skip the first two lines)
 cd app
-python -m venv .venv && . .venv/bin/activate
+python -m venv .venv && . .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python app.py                      # http://localhost:5000
+cp .env.example .env                              # then fill in the DB password
+python app.py                                     # http://localhost:5000
 
 # frontend (second terminal)
 cd web
 npm install
-npm run dev                        # http://localhost:5173
+npm run dev                                       # http://localhost:5173
 ```
 
 ## Experiments
