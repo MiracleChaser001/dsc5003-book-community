@@ -46,8 +46,8 @@ erDiagram
     }
 
     book_authors {
-        BIGINT book_id PK_FK
-        INT author_id PK_FK
+        BIGINT book_id PK "FK"
+        INT author_id PK "FK"
         TINYINT author_order
     }
 
@@ -57,8 +57,8 @@ erDiagram
     }
 
     book_tags {
-        BIGINT book_id PK_FK
-        INT tag_id PK_FK
+        BIGINT book_id PK "FK"
+        INT tag_id PK "FK"
     }
 
     reviews {
@@ -72,8 +72,8 @@ erDiagram
     }
 
     reading_records {
-        BIGINT user_id PK_FK
-        BIGINT book_id PK_FK
+        BIGINT user_id PK "FK"
+        BIGINT book_id PK "FK"
         VARCHAR status
         TIMESTAMP updated_at
     }

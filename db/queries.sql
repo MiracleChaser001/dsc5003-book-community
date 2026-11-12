@@ -2,7 +2,11 @@
 -- queries.sql : the five demo queries
 -- Used in the report (sample queries) and in the video
 -- (showing the SQL behind each screen).
--- Owner: R2.  Parameters are written as :name.
+-- Owner: R2.
+--
+-- These are TEMPLATES, not a runnable script: parameters are
+-- written as :name and get bound by the backend. Copy them into
+-- app/books.py etc. rather than piping this file into mysql.
 -- =============================================================
 
 USE book_community;
@@ -95,8 +99,8 @@ LIMIT :page_size OFFSET :offset;
 -- INSERT INTO reviews (book_id, user_id, rating, content)
 -- VALUES (:book_id, :user_id, :rating, :content)
 -- ON DUPLICATE KEY UPDATE
---     rating = VALUES(rating),
---     content = VALUES(content),
+--     rating = :rating,
+--     content = :content,
 --     updated_at = CURRENT_TIMESTAMP;
 --
 -- UPDATE books b
