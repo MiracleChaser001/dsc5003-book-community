@@ -1,7 +1,7 @@
 # API Contract
 
-Frozen on **D2**. Owner: R3. Frontend (R5) builds against this document with
-mock data from D2, so nobody waits for the backend.
+Owner: R3. Frontend (R5) builds against this document with mock data, so
+nobody waits for the backend.
 
 Two rules:
 
@@ -157,7 +157,7 @@ as #6, plus `status` and `updated_at` per item.
 
 ---
 
-## What the frontend can do from D2
+## What the frontend can do before the backend exists
 
 With mock JSON matching the shapes above, R5 can build all six pages before a
 single endpoint exists. The mock file lives at `web/mock/` and is replaced by

@@ -13,7 +13,7 @@ Pages (six):
 | `/me` | profile + my reviews |
 | — | write review is a dialog on the detail page, not a route |
 
-Start from `docs/api-contract.md`: build `web/mock/books.json` etc. on D2 and
+Start from `docs/api-contract.md`: build `web/mock/books.json` etc. first and
 develop against those shapes, so the pages exist before the backend does.
 Swapping mock for real endpoints is then a one-line change per call.
 

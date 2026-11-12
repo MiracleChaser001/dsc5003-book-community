@@ -13,7 +13,7 @@ Application Development.
 
 ## Status
 
-This repository currently holds the **design artefacts** (D1–D2 deliverables).
+This repository currently holds the **design artefacts**.
 Application code is added by R3/R4/R5 per `docs/team-roles.md`.
 
 | Part | Status |
@@ -118,7 +118,7 @@ figures are generated from those files.
 
 | File | Contents |
 |---|---|
-| `docs/proposal-and-plan.md` | problem, scope, roles, 14-day schedule |
+| `docs/proposal-and-plan.md` | problem, scope, roles, data options |
 | `docs/er-diagram.md` | ER diagram (Mermaid) + cardinality notes |
 | `docs/api-contract.md` | all 20 endpoints, request/response shapes, error codes |
 | `docs/team-roles.md` | who owns which files, contribution statements |

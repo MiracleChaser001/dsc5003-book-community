@@ -25,15 +25,15 @@ Role IDs match `docs/proposal-and-plan.md` §2.
 | R5 | Frontend | `web/` | 26 |
 | R6 | Report & video | report PDF, video, `README.md` polish | 24 |
 
-Total 152 hours → about 1.8 h/day per person over two weeks.
+Total 152 hours → about 25 hours per person.
 
 ## Ground rules
 
 - Only R1 edits `db/schema.sql`.
 - R3 and R4 never edit the same file. Shared DB helper: `app/db.py` (R3 owns,
-  frozen after D3).
+  frozen once R4 depends on it).
 - R2 owns `db/views.sql`, `db/indexes.sql`, `db/queries.sql`.
-- Frontend works from `docs/api-contract.md` with mock data from D2.
+- Frontend works from `docs/api-contract.md` with mock data.
 - Everyone writes their own report section; R6 integrates, does not rewrite.
 
 ## Contribution Statement draft

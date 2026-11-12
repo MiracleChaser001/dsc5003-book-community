@@ -1,0 +1,27 @@
+{
+  "name": "book-community-web",
+  "version": "1.0.0",
+  "description": "Owner: **R5**. Nobody else commits here except for small style fixes.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "private": "true",
+  "type": "module",
+  "dependencies": {
+    "axios": "^1.21.1",
+    "element-plus": "^2.14.8",
+    "vue": "^3.5.45",
+    "vue-router": "^5.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.10",
+    "vite": "^8.3.8"
+  }
+}

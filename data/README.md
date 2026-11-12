@@ -3,7 +3,7 @@
 Raw data files live in `data/raw/` and are **not committed** (see `.gitignore`).
 The whole database must be rebuildable from them with one command.
 
-## Pick one source (decided on D1, latest D2)
+## Pick one source
 
 | | Source | What you get | Cost |
 |---|---|---|---|
