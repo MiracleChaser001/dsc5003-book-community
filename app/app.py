@@ -19,8 +19,8 @@ def db_settings():
     """Connection settings for the app account (never root)."""
     return {
         "host": os.getenv("DB_HOST", "127.0.0.1"),
-        "port": int(os.getenv("DB_PORT", "3307")),
-        "user": os.getenv("DB_USER", "book_app"),
+        "port": int(os.getenv("DB_PORT", "3306")),
+        "user": os.getenv("DB_USER", "book_user"),
         "password": os.getenv("DB_PASSWORD", ""),
         "database": os.getenv("DB_NAME", "book_community"),
         "charset": "utf8mb4",
