@@ -150,8 +150,16 @@ python -m app.app                    # http://127.0.0.1:5000/api/health
 # frontend (second terminal)
 cd web
 npm install
-npm run dev                          # http://127.0.0.1:5173
+npm run dev                          # http://localhost:5173
 ```
+
+The browser talks to 5173 only; Vite proxies `/api` to Flask. Do not call
+`:5000` directly — the session cookie is `SameSite=Lax`, so a cross-origin XHR
+would drop it. `vite.config.js` keeps `changeOrigin: false` on purpose: the
+backend compares the received `Host` with the `Origin` header to reject
+cross-site writes, and rewriting `Host` makes every POST/PUT/DELETE fail with
+403 `ORIGIN_NOT_ALLOWED`. Open the URL Vite prints; it binds `localhost`, which
+is not always reachable as `127.0.0.1`.
 
 `create_app` mounts every module that exports a `bp` Blueprint under `/api`,
 so a module that is not written yet is simply skipped instead of breaking

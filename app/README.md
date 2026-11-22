@@ -5,11 +5,11 @@ Owner: **R3** (`__init__.py`, `app.py`, `db.py`, `auth.py`, `books.py`) and
 
 ```
 app/
-├── __init__.py   create_app(), APIError, get_json_object, blueprint mounting
+├── __init__.py   create_app(), APIError, get_json_object, endpoint 1 (health)
 ├── app.py        entry point: `python -m app.app`
 ├── db.py         PyMySQL connection factory (reads the project-root .env)
-├── auth.py       register / login / logout / session, login_required
-├── books.py      endpoints 6, 7, 17, 18, 19, 20 (catalog + dictionaries)
+├── auth.py       endpoints 2–5, 20 (register / login / session / me / logout)
+├── books.py      endpoints 6, 7, 17, 18, 19 (catalog + dictionaries)
 ├── reviews.py    endpoints 8–12 (review list and the three writes)
 └── reading.py    endpoints 13–16 (reading status and the personal shelf)
 ```
