@@ -3,7 +3,13 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+.pytest_cache/
+
+# Local credentials; only placeholder templates are committed
 .env
+.env.*
+!.env.example
+!.env.*.example
 
 # Node
 node_modules/
@@ -13,11 +19,16 @@ dist/
 # Data — raw datasets are downloaded, never committed
 data/raw/*
 !data/raw/.gitkeep
+data-raw/
+*.csv
 
 # Local DB dumps and experiment output
 *.sql.gz
 *.dump
 scripts/out/
+
+# Archives handed round the group (never part of the source tree)
+*.zip
 
 # Editors / OS
 .vscode/

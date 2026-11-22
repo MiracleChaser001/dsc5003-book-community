@@ -1,31 +1,37 @@
 # Backend (Flask)
 
-Owner: **R3** (`app.py`, `db.py`, `books.py`) and **R4** (`reviews.py`,
-`reading.py`). Nobody else commits here.
-
-Planned layout:
+Owner: **R3** (`__init__.py`, `app.py`, `db.py`, `auth.py`, `books.py`) and
+**R4** (`reviews.py`, `reading.py`). Nobody else commits here.
 
 ```
 app/
-├── app.py            create_app(), blueprint registration, session config
-├── db.py             PyMySQL connection helper + transaction context manager
-├── books.py          endpoints 6, 7, 8, 17, 18, 19
-├── reviews.py        endpoints 9, 10, 11, 12
-├── reading.py        endpoints 13, 14, 15, 16
-└── requirements.txt  Flask, PyMySQL, werkzeug
+├── __init__.py   create_app(), APIError, get_json_object, blueprint mounting
+├── app.py        entry point: `python -m app.app`
+├── db.py         PyMySQL connection factory (reads the project-root .env)
+├── auth.py       register / login / logout / session, login_required
+├── books.py      endpoints 6, 7, 17, 18, 19, 20 (catalog + dictionaries)
+├── reviews.py    endpoints 8–12 (review list and the three writes)
+└── reading.py    endpoints 13–16 (reading status and the personal shelf)
 ```
 
 Conventions
 
 - No ORM. Write SQL by hand — the report shows these statements with `EXPLAIN`.
-- Every write endpoint opens a transaction explicitly:
-  `with get_conn() as conn: with conn.cursor() as cur: ...`
-- Never return a raw exception to the client; map it to `docs/api-contract.md`
-  error codes.
-- `db.py` is frozen once R4 starts importing it. If it must change, tell R4 first.
+- Every module exports `bp`; `create_app()` mounts whatever it finds under
+  `/api`, so a module that does not exist yet is skipped instead of breaking
+  startup.
+- Business code owns its own connection and transaction:
+  `conn = get_connection()` … `conn.commit()` / `conn.rollback()` /
+  `conn.close()` in a `finally`.
+- Never return a raw exception to the client; raise `APIError` with a code from
+  `docs/api-contract.md`.
+- Configuration comes from the project-root `.env`; `db.py` is the only module
+  that reads `DB_*`.
 
 ```bash
-python -m venv .venv && . .venv/bin/activate
+# from the repository root
+python -m venv .venv && . .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python app.py
+cp .env.example .env                             # then fill in the values
+python -m app.app                                # http://127.0.0.1:5000/api/health
 ```

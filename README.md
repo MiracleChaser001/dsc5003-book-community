@@ -7,26 +7,25 @@ books, read and write reviews, and keep a personal reading shelf
 **Course** — DSC5003 Storing and Retrieving Data, Track 1: Database
 Application Development.
 
-**Stack** — Vue 3 + Element Plus · Python 3.11 + Flask + PyMySQL · MySQL 8 (InnoDB).
+**Stack** — Vue 3 + Element Plus · Python 3.11+ + Flask + PyMySQL · MySQL 8 (InnoDB).
 
 ---
 
 ## Status
-
-This repository currently holds the **design artefacts**.
-Application code is added by R3/R4/R5 per `docs/team-roles.md`.
 
 | Part | Status |
 |---|---|
 | Schema, constraints, indexes, view | ✅ `db/` — verified on MySQL 8.4 |
 | ER diagram | ✅ `docs/er-diagram.md` |
 | API contract (20 endpoints) | ✅ `docs/api-contract.md` |
-| Project plan & roles | ✅ `docs/proposal-and-plan.md` |
-| Python dependencies | ✅ `app/requirements.txt` (Flask, PyMySQL, python-dotenv, pandas) |
-| Flask app | 🟡 skeleton with `/api/health` — endpoints: R3 / R4 |
-| Vue app | 🟡 scaffold, `npm run build` passes — pages: R5 |
-| Data import script | ⬜ R2 |
-| Experiments E1 / E2 | ⬜ R4 |
+| Project plan & roles | ✅ `docs/proposal-and-plan.md`, `docs/team-roles.md` |
+| Python dependencies | ✅ `requirements.txt` (root) |
+| Data import (Book-Crossing, S / L) | ✅ `scripts/import_data.py` — 271,061 books at L |
+| Constraint tests | ✅ `scripts/test_constraints.py` — 7/7 |
+| Backend: catalog, auth, dictionaries | ✅ `app/` — 11 endpoints, `scripts/test_r3_api.py` 87/87 |
+| Backend: reviews, shelf | ✅ `app/reviews.py`, `app/reading.py` — 9 endpoints, `scripts/check_r4_endpoints.py` 98/98 |
+| Vue app | 🟡 scaffold only, `npm run build` passes |
+| Experiments E1 / E2 | ✅ `scripts/bench_index.py`, `scripts/bench_concurrency.py` |
 <!-- ✅ done · 🟡 partial · ⬜ not started -->
 
 ---
@@ -36,16 +35,25 @@ Application code is added by R3/R4/R5 per `docs/team-roles.md`.
 ```
 .
 ├── db/                     SQL — the database is defined here
-│   ├── schema.sql          9 tables, constraints, foreign keys   (R1)
-│   ├── indexes.sql         the five performance indexes          (R1)
-│   ├── indexes_drop.sql    drop them, for the E1 experiment      (R1)
-│   ├── views.sql           v_book_detail                         (R1)
-│   └── queries.sql         the five demo queries                 (R1)
-├── app/                    Flask backend                          (R3 / R4)
-├── web/                    Vue 3 frontend                         (R5)
-├── scripts/                data import + experiments              (R2 / R4)
-├── data/raw/               raw dataset files (not committed)
-└── docs/                   ER diagram, API contract, plan, roles
+│   ├── 00_reset.sql        drop the database, for a clean rebuild
+│   ├── schema.sql          9 tables, constraints, foreign keys
+│   ├── indexes.sql         the five performance indexes
+│   ├── indexes_drop.sql    drop them, for the E1 experiment
+│   ├── views.sql           v_book_detail
+│   ├── queries.sql         the five demo queries
+│   └── data_insert.sql     demo rows used by the constraint tests and the video
+├── app/                    Flask application package
+│   ├── __init__.py         create_app, APIError, JSON helper
+│   ├── app.py              entry point
+│   ├── db.py               connection factory (reads .env)
+│   ├── auth.py             register / login / logout / session
+│   ├── books.py            book list, detail, tags, authors, publishers
+│   ├── reviews.py          review list and the three owner-only writes
+│   └── reading.py          reading status and the personal shelf
+├── web/                    Vue 3 frontend
+├── scripts/                data import, tests, experiments
+├── data/                   dataset notes; `data/raw/` is not committed
+└── docs/                   ER diagram, API contract, plan, roles, test cases
 ```
 
 ## Requirements
@@ -62,21 +70,20 @@ that version onward.
 ## Database setup
 
 Each member runs their own local MySQL 8 instance; nothing in the repository
-depends on a particular machine or port.
+depends on a particular machine or port. Run the files in this order — the
+indexes and the view need the tables, and the demo rows are what the
+constraint tests assert on:
 
 ```bash
-# 1. create schema (drops and recreates the book_community database)
+mysql -u root -p < db/00_reset.sql      # optional: drop the database first
 mysql -u root -p < db/schema.sql
-
-# 2. add indexes
 mysql -u root -p < db/indexes.sql
-
-# 3. add the view
 mysql -u root -p < db/views.sql
+mysql -u root -p < db/data_insert.sql   # demo rows
 ```
 
-Re-running `schema.sql` **drops the database**, so only do it when you mean to
-start from empty.
+Re-running `schema.sql` recreates the tables; `00_reset.sql` is what removes
+the database. Only use either when you mean to start from empty.
 
 Verify:
 
@@ -86,6 +93,15 @@ SHOW TABLES;        -- 9 tables
 SHOW INDEX FROM books;
 SELECT * FROM v_book_detail LIMIT 5;
 ```
+
+Then run the negative tests, which expect exactly that demo data:
+
+```bash
+python scripts/test_constraints.py        # 7 cases, all must pass
+```
+
+`import_data.py` replaces the contents of every table, so run the constraint
+test **before** importing the real dataset.
 
 ### Application account
 
@@ -98,50 +114,66 @@ CREATE USER 'book_user'@'localhost' IDENTIFIED BY '<your-password>';
 GRANT SELECT, INSERT, UPDATE, DELETE ON book_community.* TO 'book_user'@'localhost';
 ```
 
-Then copy the connection settings into `app/.env` (gitignored). The
-least-privilege setup is deliberate and worth one sentence in the report.
+Copy `.env.example` to `.env` in the project root and fill in the values:
 
 ```bash
-curl http://localhost:5000/api/health
-# {"status":"ok","database":{"connected":true,"objects":10}}
+cp .env.example .env
+python -c "import secrets; print(secrets.token_hex(32))"   # FLASK_SECRET_KEY
 ```
+
+`.env` is gitignored; only the placeholder template is committed. The
+least-privilege setup is deliberate and worth one sentence in the report.
 
 ## Data
 
-The dataset is **not** committed (see `data/README.md` for the options and
-download links). Once the raw files are in `data/raw/`:
+The dataset is **not** committed — the Book-Crossing licence forbids
+redistribution, and `.gitignore` excludes `data/raw/`. Put the three CSVs in
+`data/raw/`, then:
 
 ```bash
 python scripts/import_data.py --scale S     # 5,000 books, demo + development
-python scripts/import_data.py --scale L     # full dataset, experiments
+python scripts/import_data.py --scale L     # 271,061 books, for E1
 ```
+
+`data/README.md` holds the source, the licence, the completeness check (byte
+and record counts) and the field-by-field mapping. The script finds
+`data/raw/` on its own and prints how many rows it kept, skipped and nulled.
 
 ## Running the application
 
 ```bash
-# backend
-cd app
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env             # then fill in DB_USER / DB_PASSWORD
-python app.py                    # http://localhost:5000
+python -m app.app                    # http://127.0.0.1:5000/api/health
 
 # frontend (second terminal)
 cd web
 npm install
-npm run dev                      # http://localhost:5173
+npm run dev                          # http://127.0.0.1:5173
+```
+
+`create_app` mounts every module that exports a `bp` Blueprint under `/api`,
+so a module that is not written yet is simply skipped instead of breaking
+startup. Two scripted checks cover the backend without a browser:
+
+```bash
+python scripts/test_r3_api.py          # starts its own server, 87 HTTP checks
+python scripts/check_r4_endpoints.py   # Flask test client, 98 contract checks
 ```
 
 ## Experiments
 
 | ID | What it measures | Script | Report section |
 |---|---|---|---|
-| E1 | Query time with and without the five indexes | `scripts/bench_index.py` | Evaluation |
-| E2 | Lost update when two users rate the same book | `scripts/bench_concurrency.py` | Evaluation |
+| E1 | Query time with and without the five indexes, at S and L | `scripts/bench_index.py --label L` | Evaluation 5.2 |
+| E2 | Lost update when twenty users rate the same book | `scripts/bench_concurrency.py --label S` | Evaluation 5.3 |
 
-Both write raw results to `scripts/out/`, which is gitignored; the report's
-figures are generated from those files.
+Both write raw results to `scripts/out/` (gitignored) with the scale in the
+file name; the report's figures are generated from those files. E1 needs an
+account allowed to run DDL, so both scripts read `DB_ADMIN_USER` /
+`DB_ADMIN_PASSWORD` from `.env` when present — the application account is
+limited to CRUD on purpose and cannot drop an index.
 
 ## Documentation
 
@@ -150,13 +182,23 @@ figures are generated from those files.
 | `docs/proposal-and-plan.md` | problem, scope, roles, data options |
 | `docs/er-diagram.md` | ER diagram (Mermaid) + cardinality notes |
 | `docs/api-contract.md` | all 20 endpoints, request/response shapes, error codes |
+| `docs/r3-test-cases.md` | R3's manual test cases and the limits of the script |
 | `docs/team-roles.md` | who owns which files, contribution statements |
 
 ## Data source & citation
 
-Fill this in once the dataset is chosen (see `data/README.md`). Any external
-dataset, image service or code snippet must be cited here and in the report's
-References.
+The dataset is **Book-Crossing**, collected by Cai-Nicolas Ziegler through a
+four-week crawl of BookCrossing.com (August–September 2004): 271,379 books,
+278,858 users and 1,149,780 ratings. It is used solely for academic
+coursework, is not redistributed with this repository, and is credited to its
+author:
+
+> C.-N. Ziegler, S. M. McNee, J. A. Konstan, and G. Lausen, "Improving
+> Recommendation Lists Through Topic Diversification," in *Proc. 14th Int.
+> World Wide Web Conf. (WWW)*, 2005, pp. 22–32.
+
+Book covers are read from `covers.openlibrary.org`, which serves them
+publicly; the frontend falls back to a placeholder when an ISBN has no cover.
 
 ## Academic integrity
 

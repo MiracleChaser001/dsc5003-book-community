@@ -1,23 +1,18 @@
-# ER Diagram
+# Entity-Relationship Diagram
 
-Mermaid source — GitHub renders it directly. For the report, paste into
-<https://mermaid.live> and export as PDF/SVG, or draw the same structure in
-draw.io / dbdiagram.io.
+## Book Community Management System
+
+The following Entity-Relationship Diagram (ERD) illustrates the
+database structure of the Book Community Management System.
+
+The database consists of nine tables, including entity tables,
+junction tables, reviews, and reading records.
 
 ```mermaid
 erDiagram
-    publishers ||--o{ books : "publishes"
-    books ||--o{ book_authors : "has"
-    authors ||--o{ book_authors : "writes"
-    books ||--o{ book_tags : "tagged"
-    tags ||--o{ book_tags : "labels"
-    books ||--o{ reviews : "receives"
-    users ||--o{ reviews : "writes"
-    books ||--o{ reading_records : "tracked_in"
-    users ||--o{ reading_records : "marks"
 
     users {
-        BIGINT user_id PK
+        INT user_id PK
         VARCHAR username UK
         VARCHAR email UK
         VARCHAR password_hash
@@ -35,7 +30,7 @@ erDiagram
     }
 
     books {
-        BIGINT book_id PK
+        INT book_id PK
         VARCHAR title
         VARCHAR isbn UK
         INT publisher_id FK
@@ -46,9 +41,9 @@ erDiagram
     }
 
     book_authors {
-        BIGINT book_id PK "FK"
-        INT author_id PK "FK"
-        TINYINT author_order
+        INT book_id PK,FK
+        INT author_id PK,FK
+        INT author_order
     }
 
     tags {
@@ -57,14 +52,14 @@ erDiagram
     }
 
     book_tags {
-        BIGINT book_id PK "FK"
-        INT tag_id PK "FK"
+        INT book_id PK,FK
+        INT tag_id PK,FK
     }
 
     reviews {
-        BIGINT review_id PK
-        BIGINT book_id FK
-        BIGINT user_id FK
+        INT review_id PK
+        INT book_id FK
+        INT user_id FK
         TINYINT rating
         TEXT content
         TIMESTAMP created_at
@@ -72,34 +67,58 @@ erDiagram
     }
 
     reading_records {
-        BIGINT user_id PK "FK"
-        BIGINT book_id PK "FK"
+        INT user_id PK,FK
+        INT book_id PK,FK
         VARCHAR status
         TIMESTAMP updated_at
     }
+
+    publishers ||--o{ books : publishes
+
+    books ||--o{ book_authors : has
+    authors ||--o{ book_authors : writes
+
+    books ||--o{ book_tags : has
+    tags ||--o{ book_tags : categorizes
+
+    users ||--o{ reviews : writes
+    books ||--o{ reviews : receives
+
+    users ||--o{ reading_records : maintains
+    books ||--o{ reading_records : appears_in
 ```
 
-## Reading the diagram
+## Relationship Description
 
-Three shapes are worth pointing out in the report:
+1. **Publishers and Books:** One publisher can publish multiple
+   books, while each book belongs to one publisher.
 
-1. **Two relationship tables with no attributes of their own** —
-   `book_authors` and `book_tags` exist only to resolve many-to-many
-   relationships (1NF).
-2. **One pair, two relationships** — a user and a book are connected by
-   *both* `reviews` (rating + text) and `reading_records` (shelf status).
-   They are independent: you can mark a book "read" without rating it, and
-   rate a book without putting it on a shelf. Merging them into one table
-   would force a status on every rating and a rating on every status.
-3. **`publishers` is a separate table** — otherwise the publisher name
-   would repeat in every book row (transitive dependency, violates 3NF).
+2. **Books and Authors:** Books and authors have a many-to-many
+   relationship, implemented through the book_authors table.
 
-## Cardinality summary
+3. **Books and Tags:** Books and tags have a many-to-many
+   relationship, implemented through the book_tags table.
 
-| Relationship | Cardinality | Implemented by |
-|---|---|---|
-| publisher → books | 1 : N | `books.publisher_id` |
-| book ↔ author | M : N | `book_authors` |
-| book ↔ tag | M : N | `book_tags` |
-| user ↔ book (review) | M : N, at most one per pair | `reviews` + `UNIQUE(user_id, book_id)` |
-| user ↔ book (shelf) | M : N, at most one per pair | `reading_records`, PK `(user_id, book_id)` |
+4. **Users and Reviews:** One user can write multiple reviews,
+   while each review belongs to one user.
+
+5. **Books and Reviews:** One book can receive multiple reviews,
+   while each review refers to one book.
+
+6. **Users and Reading Records:** One user can maintain multiple
+   reading records.
+
+7. **Books and Reading Records:** One book can appear in multiple
+   users' reading records.
+
+## Database Constraints
+
+- Primary keys uniquely identify records.
+- Foreign keys maintain referential integrity.
+- Unique constraints prevent duplicate usernames, emails,
+  ISBN values, publisher names, author names, and tag names.
+- Review ratings must be between 1 and 5.
+- Reading status must be one of: want, reading, or read.
+- Publication years must be between 1450 and 2100.
+- Composite primary keys prevent duplicate relationships.
+```

@@ -1,0 +1,7 @@
+# Runtime
+Flask
+PyMySQL
+python-dotenv
+
+# Tests
+pytest
