@@ -82,11 +82,12 @@
 
 作者按 author_order、author_id 升序，标签按 tag_id 升序。
 
-## 待实现接口（R4）
+## 书评与阅读状态接口（R4）
 
-以下保留已约定的接口契约，**当前尚无对应路由，不能用于验收**。除公开书评列表外均需登录，身份取自 Session，不接受客户端 user_id。
+已实现于 `app/reviews.py`（8–12）与 `app/reading.py`（13–16），可用
+`python scripts/check_r4_endpoints.py` 复验（98 条断言）。除公开书评列表外均需登录，身份取自 Session，不接受客户端 user_id。
 
-| # | 方法 / 路径 | 请求 | 计划成功响应与规则 |
+| # | 方法 / 路径 | 请求 | 成功响应与规则 |
 |---|---|---|---|
 | 8 | GET `/books/{book_id}/reviews` | page、page_size；公开 | 200 分页 Review；created_at、review_id 降序 |
 | 9 | POST `/books/{book_id}/reviews` | 必填 rating；可选 content | 首次 201，覆盖本人已有书评 200；返回 `{review:Review,book_rating:BookRating}` |
