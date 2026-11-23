@@ -181,9 +181,24 @@ def build(data_dir: str, scale: str):
     books_path = os.path.join(data_dir, "BX-Books.csv")
     users_path = os.path.join(data_dir, "BX-Users.csv")
     ratings_path = os.path.join(data_dir, "BX-Book-Ratings.csv")
-    for p in (books_path, users_path, ratings_path):
-        if not os.path.exists(p):
-            sys.exit(f"[x] missing file: {p}")
+    missing = [p for p in (books_path, users_path, ratings_path) if not os.path.exists(p)]
+    if missing:
+        target = os.path.join(ROOT, "data", "raw")
+        sys.exit(
+            "[x] raw data files are missing.\n\n"
+            "    The Book-Crossing CSVs are research-only, so they are not part\n"
+            "    of this repository and have to be fetched once. Run either\n\n"
+            "        python scripts/fetch_data.py\n\n"
+            "    or place the three files in:\n\n"
+            f"        {target}\n"
+            "            BX-Books.csv\n"
+            "            BX-Users.csv\n"
+            "            BX-Book-Ratings.csv\n\n"
+            "    Another folder works too: --data-dir <folder>.\n"
+            "    data/README.md section 1 lists the mirror, the licence and the\n"
+            "    byte and row counts that prove a download is complete.\n\n"
+            f"    Not found: {', '.join(missing)}"
+        )
 
     n_books, n_users, n_inter = SCALES[scale]
 
@@ -313,6 +328,34 @@ def build(data_dir: str, scale: str):
 # database writer
 # --------------------------------------------------------------------------
 
+def _fail_on_access_error(exc, user):
+    """Replace the four access errors an import can hit with a usable message.
+
+    Reading is fine for the application account, but the import truncates every
+    table and rebuilds the aggregates, which needs DDL rights. The account in
+    .env.example (DB_USER) is CRUD-only on purpose, so a run that forgets
+    DB_ADMIN_USER stops at the first TRUNCATE with a bare MySQL error.
+    """
+    args = getattr(exc, "args", ())
+    code = args[0] if args and isinstance(args[0], int) else None
+    reasons = {
+        1044: "this account cannot access the database",
+        1045: "the password was rejected",
+        1142: "this account cannot TRUNCATE the tables",
+        1227: "this account lacks a privilege the import needs",
+    }
+    if code not in reasons:
+        return
+    sys.exit(
+        f"[x] MySQL {code}: {reasons[code]}.\n\n"
+        f"    The import ran as '{user}'. It truncates all nine tables and\n"
+        "    recomputes the rating aggregates, so it needs an account with DDL\n"
+        "    rights. Set DB_ADMIN_USER and DB_ADMIN_PASSWORD in the project\n"
+        "    .env (see .env.example) or pass --user.\n"
+        "    data/README.md section 7 shows the expected configuration."
+    )
+
+
 def connect(args):
     """Open one connection for the build.
 
@@ -329,22 +372,24 @@ def connect(args):
     else:
         user = admin_user or os.getenv("DB_USER") or "root"
 
-    password = os.getenv("MYSQL_PASSWORD")
-    if not password:
-        if admin_user and user == admin_user:
-            password = os.getenv("DB_ADMIN_PASSWORD", "")
-        else:
-            password = os.getenv("DB_PASSWORD", "")
+    if admin_user and user == admin_user:
+        password = os.getenv("DB_ADMIN_PASSWORD", "")
+    else:
+        password = os.getenv("DB_PASSWORD", "")
 
-    return pymysql.connect(
-        host=args.host or os.getenv("DB_HOST", "127.0.0.1"),
-        port=args.port or int(os.getenv("DB_PORT", "3306")),
-        user=user,
-        password=password,
-        database=args.database or os.getenv("DB_NAME", "book_community"),
-        charset="utf8mb4",
-        autocommit=False,
-    )
+    try:
+        return pymysql.connect(
+            host=args.host or os.getenv("DB_HOST", "127.0.0.1"),
+            port=args.port or int(os.getenv("DB_PORT", "3306")),
+            user=user,
+            password=password,
+            database=args.database or os.getenv("DB_NAME", "book_community"),
+            charset="utf8mb4",
+            autocommit=False,
+        )
+    except pymysql.err.OperationalError as exc:
+        _fail_on_access_error(exc, user)
+        raise
 
 
 def wipe(cur):
@@ -474,10 +519,10 @@ def main():
     ap = argparse.ArgumentParser(description="Import Book-Crossing into book_community")
     ap.add_argument("--scale", choices=["S", "L"], default="S")
     ap.add_argument("--data-dir", default=None, help="folder holding BX-*.csv")
-    ap.add_argument("--host", default=None, help="default: DB_HOST in app/.env")
-    ap.add_argument("--port", type=int, default=None, help="default: DB_PORT in app/.env")
-    ap.add_argument("--user", default=None, help="default: DB_ADMIN_USER, else root")
-    ap.add_argument("--database", default=None, help="default: DB_NAME in app/.env")
+    ap.add_argument("--host", default=None, help="default: DB_HOST in the project .env")
+    ap.add_argument("--port", type=int, default=None, help="default: DB_PORT in the project .env")
+    ap.add_argument("--user", default=None, help="default: DB_ADMIN_USER, else DB_USER, else root")
+    ap.add_argument("--database", default=None, help="default: DB_NAME in the project .env")
     ap.add_argument("--dry-run", action="store_true", help="parse only, do not touch MySQL")
     args = ap.parse_args()
 
@@ -493,10 +538,11 @@ def main():
     if args.dry_run:
         print("[2/3] dry run — database untouched")
     else:
+        user = args.user or os.getenv("DB_ADMIN_USER") or os.getenv("DB_USER") or "root"
         conn = connect(args)
         print(
             "[2/3] writing to "
-            f"{args.user or os.getenv('DB_ADMIN_USER') or 'root'}@"
+            f"{user}@"
             f"{args.host or os.getenv('DB_HOST', '127.0.0.1')}:"
             f"{args.port or int(os.getenv('DB_PORT', '3306'))}/"
             f"{args.database or os.getenv('DB_NAME', 'book_community')}"
@@ -505,8 +551,9 @@ def main():
             with conn.cursor() as cur:
                 write(cur, books, users, reviews, reading)
             conn.commit()
-        except Exception:
+        except Exception as exc:
             conn.rollback()
+            _fail_on_access_error(exc, user)
             raise
         finally:
             conn.close()
