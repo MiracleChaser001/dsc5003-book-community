@@ -127,17 +127,20 @@ least-privilege setup is deliberate and worth one sentence in the report.
 ## Data
 
 The dataset is **not** committed — the Book-Crossing licence forbids
-redistribution, and `.gitignore` excludes `data/raw/`. Put the three CSVs in
-`data/raw/`, then:
+redistribution, and `.gitignore` excludes `data/raw/`. Fetch and verify it once,
+then import:
 
 ```bash
+python scripts/fetch_data.py                # download + verify into data/raw/
 python scripts/import_data.py --scale S     # 5,000 books, demo + development
 python scripts/import_data.py --scale L     # 271,061 books, for E1
 ```
 
-`data/README.md` holds the source, the licence, the completeness check (byte
-and record counts) and the field-by-field mapping. The script finds
-`data/raw/` on its own and prints how many rows it kept, skipped and nulled.
+`data/README.md` holds the source, the licence, the completeness check (row
+counts and byte sizes) and the field-by-field mapping;
+`data/report-section.md` is the same material written as a report section. The
+import script finds `data/raw/` on its own and prints how many rows it kept,
+skipped and nulled.
 
 ## Running the application
 
@@ -192,6 +195,8 @@ limited to CRUD on purpose and cannot drop an index.
 | `docs/api-contract.md` | all 20 endpoints, request/response shapes, error codes |
 | `docs/r3-test-cases.md` | R3's manual test cases and the limits of the script |
 | `docs/team-roles.md` | who owns which files, contribution statements |
+| `data/README.md` | dataset source, licence, field mapping, cleaning counts |
+| `data/report-section.md` | the same material written as a report section |
 
 ## Data source & citation
 

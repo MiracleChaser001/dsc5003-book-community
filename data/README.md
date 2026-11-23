@@ -13,49 +13,43 @@ Script: `scripts/import_data.py`. Schema: `db/schema.sql` (owned by R1).
 | 采集者 | Cai-Nicolas Ziegler，2004 年 8–9 月，4 周爬取 BookCrossing.com |
 | 规模 | 271,379 本书 / 278,858 用户 / 1,149,780 条评分（显式 1–10 + 隐式 0） |
 | 许可 | **仅限研究用途**，使用时须致谢原作者。数据集**不得再分发、不得商用** |
-| 原始页面 | `http://www2.informatik.uni-freiburg.de/~cziegler/BX/` — **2026-11 实测已 404，链接失效** |
-| 获取方式 | 由组内成员提供 `data/raw/` 下的三个 CSV（R2 已校验完整性，见下表）。**不要自己从网上另找镜像下载**——实测多数镜像的 `BX-Books.csv` 是截断的坏文件 |
+| 原始页面 | `http://www2.informatik.uni-freiburg.de/~cziegler/BX/` — **2026-11 已 404，链接失效** |
+| 获取方式 | `python scripts/fetch_data.py` 下载并校验到 `data/raw/`；无法联网时由组内成员提供这三个文件，再跑 `--verify-only` 校验。**不要自行另找镜像**——多数镜像的 `BX-Books.csv` 是截断的坏文件 |
 | 原始出处 | GitHub 镜像 `ashwanidv100/Recommendation-System---Book-Crossing-Dataset`（`BX-CSV-Dump/` 目录） |
 | 访问日期 | 2026-11-15 |
 
-**数据放在哪里**：CSV 放在项目根目录的 `data/raw/` 里，脚本按以下顺序自动查找，
-找到即用，**不需要加参数**：
+**数据放在哪里**：CSV 放在 `data/raw/` 里，脚本按以下顺序自动查找，找到即用，
+**不需要加参数**：
 
-1. `data/raw/`（**仓库约定位置**）
-2. 项目根目录下的 `data-raw/`（R2 本地开发时用的布局，兼容保留）
+1. `data/raw/`（**仓库约定位置**，`fetch_data.py` 的落点）
+2. 项目根目录下的 `data-raw/`
 3. 项目根目录的**上一级**目录下的 `data-raw/`
 4. 都没有 → 运行时手动指定：`python scripts/import_data.py --scale S --data-dir 你的路径`
 
-> 注意：GitHub 上的仓库**不含** CSV（被 `.gitignore` 排除）。
-> 从 GitHub 拿到代码的人需自行获取 CSV，放进上述任一位置即可。
+> 仓库**不含** CSV（被 `.gitignore` 排除）。拿到代码后先跑
+> `python scripts/fetch_data.py`，它会把三个文件放到第 1 个位置并校验完整性。
 
 **许可边界**：数据仅限本课程项目组内部使用。CSV **不进 git、不发公开网盘、
-不传给组外人员**；GitHub 仓库里只保留本文件和导入脚本，来源声明写在根目录
-`README.md` 的 *Dataset attribution* 一节。`.gitignore` 已包含 `data/raw/*`、`data-raw/` 与 `*.csv`。
+不传给组外人员**；GitHub 仓库里只保留本文件、`fetch_data.py` 与导入脚本，来源声明写在根目录
+`README.md` 的 *Data source & citation* 一节。`.gitignore` 已包含 `data/raw/*`、`data-raw/` 与 `*.csv`。
 
 ### 文件完整性校验
 
-镜像可能给出截断文件（实测第一次下载的 `BX-Books.csv` 少了 7,632 条记录，
-末行只有 5 个字段）。导入前必须核对：
+截断的副本很常见：某些镜像的 `BX-Books.csv` 比完整版少 7,632 条记录，末行只有 5 个字段。
+`fetch_data.py` 在每次下载后自动核对，不合格就删掉、不留给导入脚本：
 
-| 文件 | 字节数 | 记录数（含表头） |
+| 文件 | 字节数 | 数据行数（不含表头） |
 |---|---|---|
 | `BX-Books.csv` | 77,516,059 | 271,379 |
 | `BX-Users.csv` | 12,005,298 | 278,858 |
 | `BX-Book-Ratings.csv` | 29,532,495 | 1,149,780 |
 
-```bash
-python - <<'EOF'
-import csv
-csv.field_size_limit(10**9)
-for f in ("BX-Books.csv", "BX-Users.csv", "BX-Book-Ratings.csv"):
-    with open(f, encoding="latin-1", newline="") as fh:
-        r = csv.reader(fh, delimiter=";"); next(r)
-        print(f, sum(1 for _ in r))
-EOF
-```
+**数据行数是硬性判据**；字节数用来确认拿到的是同一份文件（换行符转换会让字节数变化，
+但不会丢记录）。手动核对已有的文件：
 
-三个数字对不上就换镜像重下，不要带着截断文件往下走。
+```bash
+python scripts/fetch_data.py --verify-only
+```
 
 ---
 
@@ -83,6 +77,11 @@ CSV 用双引号包裹字段，字段内可能含 `;` 和换行，**必须用 CS
 | `Publisher` | `publishers.name` | 空 → 归入占位出版社 `Unknown`（`publisher_id=1`） |
 | `Year-Of-Publication` | `books.publish_year` | 非数字 / 超出 1450–2100 / 晚于当前年 → `NULL` |
 | `Image-URL-M` | `books.cover_url` | 有 ISBN 时改用 `https://covers.openlibrary.org/b/isbn/{isbn}-M.jpg`，否则用原值 |
+
+> `uk_books_isbn` 使用 `utf8mb4_0900_ai_ci`，对大小写不敏感，因此 `000225669X` 与
+> `000225669x` 在库内是同一个 ISBN。书的去重键与评分的关联键按同一口径生成，
+> 全量 315 条重复 ISBN 因此按大小写合并，且不会丢失其中任一拼写的评分关联。
+> 书名同理：`html.unescape` 解码实体，超过 255 字符截断并计入 `title_truncated`。
 
 ### BX-Users.csv
 
@@ -117,12 +116,12 @@ S 档不是随机抽书：Book-Crossing 的评分极度集中在少数畅销书�
 
 ---
 
-## 5. 本次实际清洗计数（`--scale S`，2026-11-22 重跑）
+## 5. 清洗结果（`--scale S`）
 
 | 指标 | 数量 |
 |---|---|
 | 读入书目 | 271,376（另有 3 行结构损坏被跳过） |
-| ISBN 重复 | 315（按大小写不敏感口径，见下） |
+| ISBN 重复 | 315（按大小写不敏感口径，见 §3） |
 | 出版年置空 | 4,650（超范围 4,620 + 非数字 19 + 未来 11） |
 | 读入评分 | 1,149,780 |
 | 评分关联不到书 | 815,072 |
@@ -139,13 +138,7 @@ L 档对应数字：书 271,061、用户 92,107、书评 383,852、阅读记录 
 用户数从 278,858 降到 92,107，是因为只有与其他书产生过交互的用户才入库，
 避免 `users` 变成一张没人引用的空表。
 
-> **2026-11-22 修正（ISBN 去重口径）**：`uk_books_isbn` 使用
-> `utf8mb4_0900_ai_ci`，对大小写与重音都不敏感，因此 `000225669X` 与
-> `000225669x` 在库内是同一个 ISBN。原脚本按精确字符串去重（记为 1 条重复、
-> 书评 12,754 条），在 L 档会直接撞唯一键失败（error 1062）。现在书本与评分
-> 两侧都按同一套 collation 口径生成 key，结果：L 档 315 条 ISBN 因大小写
-> 差异被合并（书 271,061 本），S 档多关联回 80 条评分（书评 12,834 条）。
-> 表格已按重跑结果更新，报告引用这组数字。
+复现这组数字：`python scripts/import_data.py --scale S --dry-run`。
 
 ---
 
@@ -168,13 +161,16 @@ L 档对应数字：书 271,061、用户 92,107、书评 383,852、阅读记录 
 # 依赖（与仓库根的 requirements.txt 一致）
 pip install pymysql python-dotenv
 
-# 先建库（R1 的脚本），顺序不能换
+# 1. 取数据：下载三个 CSV 到 data/raw/ 并校验（只需一次）
+python scripts/fetch_data.py
+
+# 2. 建库（R1 的脚本），顺序不能换
 mysql -u root -p < db/00_reset.sql      # 仅当库里已有旧表时需要
 mysql -u root -p < db/schema.sql
 mysql -u root -p < db/indexes.sql
 mysql -u root -p < db/views.sql
 
-# 再导数据（会先清空 9 张表，可重复执行）
+# 3. 导数据（会先清空 9 张表，可重复执行）
 python scripts/import_data.py --scale S
 
 # 只看解析结果、不碰数据库
@@ -182,7 +178,13 @@ python scripts/import_data.py --scale S --dry-run
 ```
 
 连接参数来自仓库根的 `.env`（`DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` / `DB_NAME`，
-模板见 `.env.example`），与 Flask 应用共用一份配置，不再单独设 `MYSQL_PASSWORD`。
+模板见 `.env.example`），与应用共用同一份配置。
+
+**导入需要 DDL 权限。** 脚本会 `TRUNCATE` 全部 9 张表并回填评分聚合，所以用
+`DB_ADMIN_USER` / `DB_ADMIN_PASSWORD`（`.env.example` 里默认注释掉，需要时取消注释）。
+`DB_USER` 是应用账号，只有 CRUD 权限，用它导入会在第一条 `TRUNCATE` 报 1142；
+脚本会识出这一类权限错误并提示改配置，而不是抛出原始 MySQL 文本。
+
 需要临时指定别的实例时：
 
 ```bash

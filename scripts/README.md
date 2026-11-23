@@ -2,8 +2,9 @@
 
 | Script | Owner | Purpose |
 |---|---|---|
+| `fetch_data.py` | R2 | download the three CSVs into `data/raw/` and verify the row counts. `--verify-only`, `--force` |
 | `import_data.py` | R2 | read `data/raw/`, clean, bulk insert. `--scale S\|L`, `--dry-run` |
-| `verify_db.sql` | R2 | post-build checklist: tables, row counts, constraints, indexes, view |
+| `verify_db.sql` | R1 / R2 | post-build checklist: tables, row counts, constraints, indexes, view |
 | `test_constraints.py` | R1 | seven negative tests, one per constraint that must reject bad data |
 | `test_r3_api.py` | R3 | live HTTP regression: starts its own server, 87 checks, JSON report |
 | `check_r4_endpoints.py` | R4 | 98 contract checks over endpoints 8–16, Flask test client |
@@ -28,6 +29,8 @@ Rules
 Order matters for the two validation scripts:
 
 ```bash
+python scripts/fetch_data.py              # once: download + verify the CSVs
+
 mysql -u root -p < db/00_reset.sql        # optional: start from empty
 mysql -u root -p < db/schema.sql
 mysql -u root -p < db/indexes.sql

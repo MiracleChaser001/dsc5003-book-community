@@ -1,7 +1,9 @@
-# 数据集选型对比（R2 产出 · 组会定案用）
+# 数据集选型对比（R2 产出）
 
-对应 `docs/proposal-and-plan.md` §4.1 与 §9 待决定 #3。
-目标：从 A / B / C 三个候选里定一个，并说明它与 9 张表怎么对上。
+对应 `docs/proposal-and-plan.md` §4.1。**结论：采用方案 A（Book-Crossing）。**
+
+本文记录三个候选的对比依据与选择理由，供报告的数据来源小节引用；
+字段映射与实际清洗细则以 `data/README.md` 为准，本文只回答"为什么选它"。
 
 ---
 
@@ -17,7 +19,7 @@
 | 标签 | 无 | 有 genres / shelves | 无 |
 | 字段与 9 表对齐度 | **几乎 1:1** | 需重映射（shelves → reviews / reading_records 要拆） | 自己定 |
 | 许可 | 原始发布页声明**限研究用途**；阿里天池镜像标注 CC BY-SA-NC 4.0 | **仅学术用途，禁止再分发，禁止商用** | 无限制 |
-| 下载地址 | 原始页面 `.../cziegler/BX/` **2026-11 实测 404 已失效**；实际从 GitHub 镜像 `ashwanidv100/Recommendation-System---Book-Crossing-Dataset` 的 `BX-CSV-Dump/` 取得（详见 `data/README.md` §1） | `https://cseweb.ucsd.edu/~jmcauley/datasets/goodreads.html` | — |
+| 下载地址 | 原始页面 `.../cziegler/BX/` **2026-11 已 404**；实际从 GitHub 镜像 `ashwanidv100/Recommendation-System---Book-Crossing-Dataset` 的 `BX-CSV-Dump/` 取得（详见 `data/README.md` §1） | `https://cseweb.ucsd.edu/~jmcauley/datasets/goodreads.html` | — |
 
 > ⚠️ 原始链接失效这件事本身要写进报告：说明为什么用了镜像，并给出校验方式
 > （字节数 + 记录数），证明拿到的是完整数据而不是被截断的副本。
@@ -63,8 +65,8 @@
 | 源字段 | 目标 | 处理 |
 |---|---|---|
 | `ISBN` | `books.isbn` | 去重；非法/空 → `NULL`（唯一索引允许多个 NULL） |
-| `Book-Title` | `books.title` | 去首尾空格，空则跳过 |
-| `Book-Author` | `authors.name` + `book_authors` | 按 `;` 或 `,` 拆多作者，`author_order` 从 1 递增 |
+| `Book-Title` | `books.title` | `html.unescape` 解码实体，去首尾空格，空则跳过；超过 255 字符截断并计数 |
+| `Book-Author` | `authors.name` + `book_authors` | 每本书一个作者，`author_order` 恒为 1；源字段没有可靠的多作者分隔符（见 `data/README.md` §6） |
 | `Publisher` | `publishers.name` | **为空时统一归到占位社 `Unknown`** |
 | `Year-Of-Publication` | `books.publish_year` | 非数字 / `0` / 晚于当前年 / 超出 1450–2100 → `NULL`，并计数 |
 | `Image-URL-M` | `books.cover_url` | 优先用 `https://covers.openlibrary.org/b/isbn/{isbn}-M.jpg`，无 ISBN 时用原值 |
@@ -109,8 +111,8 @@
    把缺失的归过去并在报告里报数。**不要**指望 R1 放宽约束——schema 已冻结。
 2. **`uk_books_isbn` 是唯一约束。** 同一 ISBN 在源数据里可能对应不同书名（不同版本/错录），
    去重策略要固定：保留第一条，或保留评分条数最多的那条，写进报告。
-3. **许可禁止再分发。** 两个数据集都只允许学术使用：CSV **绝对不要 commit 到 GitHub**，
-   `data/` 只放 `README.md` 和下载脚本，原始文件加进 `.gitignore`。
+3. **许可禁止再分发。** 两个数据集都只允许学术使用：CSV **绝对不要 commit 到 GitHub**。
+   `data/` 只放说明文档、导入验证截图与 `scripts/fetch_data.py`，原始文件由 `.gitignore` 排除。
 
 ---
 
