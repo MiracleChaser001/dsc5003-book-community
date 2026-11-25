@@ -1,27 +1,67 @@
+
 <template>
-  <el-container class="page">
-    <el-header>
-      <h1>Book Community</h1>
+  <el-container class="app-container">
+    <el-header class="header">
+      <div class="logo" @click="$router.push('/')">
+        📚 Book Community
+      </div>
+
+      <el-menu
+        mode="horizontal"
+        :router="true"
+        :default-active="$route?.path || '/'"
+        class="nav-menu"
+      >
+        <el-menu-item index="/">Home</el-menu-item>
+        <el-menu-item index="/shelf">My Shelf</el-menu-item>
+        <el-menu-item index="/me">Personal Center</el-menu-item>
+        <el-menu-item index="/login">Login</el-menu-item>
+      </el-menu>
     </el-header>
-    <el-main>
-      <el-alert
-        type="success"
-        title="Frontend scaffold is running"
-        description="Environment is ready. Pages are built here against docs/api-contract.md (owner: R5)."
-        :closable="false"
-        show-icon
-      />
+
+    <el-main class="main-content">
+      <router-view />
     </el-main>
   </el-container>
 </template>
 
+<script setup>
+</script>
+
 <style>
-.page {
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  padding: 24px;
+* {
+  box-sizing: border-box;
 }
-h1 {
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.app-container {
+  min-height: 100vh;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #eee;
+  background: white;
+}
+
+.logo {
   font-size: 20px;
-  margin: 0 0 8px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.nav-menu {
+  border-bottom: none !important;
+}
+
+.main-content {
+  padding: 20px;
 }
 </style>
+
