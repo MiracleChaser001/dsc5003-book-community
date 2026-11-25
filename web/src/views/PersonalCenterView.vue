@@ -1,179 +1,355 @@
 
 <template>
   <div class="personal-page">
-    <h1>Personal Center</h1>
-
-    <!-- User Profile -->
-    <el-card class="profile-card">
-      <div class="profile-header">
-        <el-avatar :size="70">G</el-avatar>
-
-        <div>
-          <h2>{{ user.username }}</h2>
-          <p>{{ user.email }}</p>
-        </div>
+    <div class="page-header">
+      <div>
+        <h1>Personal Center</h1>
+        <p>Manage your profile, reading activity and reviews.</p>
       </div>
+      <el-button type="danger" plain @click="handleLogout" :loading="logoutLoading">
+        Log Out
+      </el-button>
+    </div>
 
-      <el-divider />
+    <el-skeleton v-if="loading" :rows="6" animated />
 
-      <p><strong>Username:</strong> {{ user.username }}</p>
-      <p><strong>Email:</strong> {{ user.email }}</p>
-      <p><strong>Membership:</strong> {{ user.membership }}</p>
-    </el-card>
+    <template v-else-if="user">
+      <!-- User Profile -->
+      <el-card class="profile-card">
+        <div class="profile-header">
+          <el-avatar :size="76" class="user-avatar">
+            {{ user.username?.charAt(0)?.toUpperCase() || 'U' }}
+          </el-avatar>
 
-    <!-- Reading Statistics -->
-    <el-card class="stats-card">
-      <h2>Reading Statistics</h2>
-
-      <el-row :gutter="20">
-        <el-col :xs="24" :sm="8">
-          <div class="stat-item">
-            <h3>{{ statistics.want }}</h3>
-            <p>Want to Read</p>
+          <div>
+            <h2>{{ user.username }}</h2>
+            <p>{{ user.email }}</p>
+            <el-tag type="success">Logged In</el-tag>
           </div>
-        </el-col>
-
-        <el-col :xs="24" :sm="8">
-          <div class="stat-item">
-            <h3>{{ statistics.reading }}</h3>
-            <p>Reading</p>
-          </div>
-        </el-col>
-
-        <el-col :xs="24" :sm="8">
-          <div class="stat-item">
-            <h3>{{ statistics.read }}</h3>
-            <p>Finished</p>
-          </div>
-        </el-col>
-      </el-row>
-    </el-card>
-
-    <!-- Recent Books -->
-    <el-card class="recent-card">
-      <h2>My Recent Books</h2>
-
-      <div
-        v-for="book in recentBooks"
-        :key="book.id"
-        class="recent-book"
-      >
-        <div>
-          <strong>{{ book.title }}</strong>
-          <p>{{ book.author }}</p>
         </div>
 
-        <el-tag :type="book.tagType">
-          {{ book.status }}
-        </el-tag>
-      </div>
-    </el-card>
+        <el-divider />
 
-    <!-- My Reviews -->
-    <el-card class="reviews-card">
-      <h2>My Reviews</h2>
+        <div class="profile-details">
+          <p><strong>Username:</strong> {{ user.username }}</p>
+          <p><strong>Email:</strong> {{ user.email }}</p>
+          <p><strong>Member Since:</strong> {{ formatDate(user.created_at) }}</p>
+        </div>
+      </el-card>
 
-      <div
-        v-for="review in myReviews"
-        :key="review.id"
-        class="my-review"
-      >
-        <strong>{{ review.book }}</strong>
+      <!-- Reading Statistics -->
+      <el-card class="section-card">
+        <h2>Reading Statistics</h2>
 
-        <el-rate
-          :model-value="review.rating"
-          disabled
-        />
+        <el-row :gutter="20">
+          <el-col :xs="24" :sm="8">
+            <div class="stat-item">
+              <h3>{{ statistics.want }}</h3>
+              <p>Want to Read</p>
+            </div>
+          </el-col>
 
-        <p>{{ review.content }}</p>
-      </div>
-    </el-card>
+          <el-col :xs="24" :sm="8">
+            <div class="stat-item">
+              <h3>{{ statistics.reading }}</h3>
+              <p>Currently Reading</p>
+            </div>
+          </el-col>
+
+          <el-col :xs="24" :sm="8">
+            <div class="stat-item">
+              <h3>{{ statistics.read }}</h3>
+              <p>Finished Reading</p>
+            </div>
+          </el-col>
+        </el-row>
+      </el-card>
+
+      <!-- Recent Books -->
+      <el-card class="section-card">
+        <div class="section-header">
+          <h2>My Recent Books</h2>
+          <el-button link type="primary" @click="router.push('/shelf')">
+            View My Shelf
+          </el-button>
+        </div>
+
+        <div v-if="recentBooks.length">
+          <div
+            v-for="item in recentBooks"
+            :key="item.book.book_id"
+            class="recent-book"
+          >
+            <div class="book-info">
+              <strong>{{ item.book.title }}</strong>
+              <p>{{ item.book.publisher_name || 'Unknown Publisher' }}</p>
+            </div>
+
+            <el-tag :type="statusType(item.status)">
+              {{ statusLabel(item.status) }}
+            </el-tag>
+
+            <el-button
+              link
+              type="primary"
+              @click="router.push(`/books/${item.book.book_id}`)"
+            >
+              Details
+            </el-button>
+          </div>
+        </div>
+
+        <el-empty v-else description="You have not added any books to your shelf yet." />
+      </el-card>
+
+      <!-- My Reviews -->
+      <el-card class="section-card">
+        <div class="section-header">
+          <h2>My Reviews</h2>
+          <span class="review-count">{{ reviewTotal }} reviews</span>
+        </div>
+
+        <div v-if="myReviews.length">
+          <div
+            v-for="review in myReviews"
+            :key="review.review_id"
+            class="my-review"
+          >
+            <div class="review-heading">
+              <strong>{{ review.book?.title || 'Unknown Book' }}</strong>
+              <el-button
+                link
+                type="primary"
+                @click="router.push(`/books/${review.book_id}`)"
+              >
+                View Book
+              </el-button>
+            </div>
+
+            <el-rate :model-value="review.rating" disabled />
+
+            <p class="review-content">{{ review.content }}</p>
+            <span class="review-date">
+              Updated: {{ formatDate(review.updated_at) }}
+            </span>
+          </div>
+        </div>
+
+        <el-empty v-else description="You have not written any reviews yet." />
+      </el-card>
+    </template>
+
+    <el-empty
+      v-else
+      description="Please log in to view your personal center."
+    >
+      <el-button type="primary" @click="router.push('/login')">
+        Go to Login
+      </el-button>
+    </el-empty>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import axios from 'axios'
+import { ElMessage } from 'element-plus'
 
-// Mock user information
-const user = ref({
-  username: 'Guest',
-  email: 'guest@example.com',
-  membership: 'Standard Member'
+const router = useRouter()
+
+const api = axios.create({
+  baseURL: '/api',
+  withCredentials: true
 })
 
-// Mock reading statistics
+const loading = ref(true)
+const logoutLoading = ref(false)
+
+const user = ref(null)
+
 const statistics = ref({
-  want: 1,
-  reading: 1,
-  read: 1
+  want: 0,
+  reading: 0,
+  read: 0
 })
 
-// Mock recent books
-const recentBooks = ref([
-  {
-    id: 1,
-    title: 'The Great Gatsby',
-    author: 'F. Scott Fitzgerald',
-    status: 'Want to Read',
-    tagType: 'info'
-  },
-  {
-    id: 2,
-    title: '1984',
-    author: 'George Orwell',
-    status: 'Reading',
-    tagType: 'warning'
-  },
-  {
-    id: 3,
-    title: 'Pride and Prejudice',
-    author: 'Jane Austen',
-    status: 'Finished',
-    tagType: 'success'
-  }
-])
+const recentBooks = ref([])
+const myReviews = ref([])
+const reviewTotal = ref(0)
 
-// Mock user reviews
-const myReviews = ref([
-  {
-    id: 1,
-    book: 'The Great Gatsby',
-    rating: 5,
-    content: 'This is a great book!'
-  },
-  {
-    id: 2,
-    book: '1984',
-    rating: 4,
-    content: 'An interesting and thought-provoking novel.'
+function formatDate(value) {
+  if (!value) return 'N/A'
+
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) return 'N/A'
+
+  return date.toLocaleDateString()
+}
+
+function statusLabel(status) {
+  const labels = {
+    want: 'Want to Read',
+    reading: 'Reading',
+    read: 'Finished'
   }
-])
+
+  return labels[status] || status
+}
+
+function statusType(status) {
+  const types = {
+    want: 'info',
+    reading: 'warning',
+    read: 'success'
+  }
+
+  return types[status] || 'info'
+}
+
+async function loadPersonalCenter() {
+  loading.value = true
+
+  try {
+    // Get current user's profile
+    const profileResponse = await api.get('/me')
+    user.value = profileResponse.data
+
+    // Load shelf statistics, recent books and reviews
+    const results = await Promise.allSettled([
+      api.get('/me/shelf', {
+        params: { status: 'want', page: 1, page_size: 1 }
+      }),
+      api.get('/me/shelf', {
+        params: { status: 'reading', page: 1, page_size: 1 }
+      }),
+      api.get('/me/shelf', {
+        params: { status: 'read', page: 1, page_size: 1 }
+      }),
+      api.get('/me/shelf', {
+        params: { page: 1, page_size: 5 }
+      }),
+      api.get('/me/reviews', {
+        params: { page: 1, page_size: 10 }
+      })
+    ])
+
+    // Reading statistics
+    if (results[0].status === 'fulfilled') {
+      statistics.value.want = results[0].value.data.total
+    }
+
+    if (results[1].status === 'fulfilled') {
+      statistics.value.reading = results[1].value.data.total
+    }
+
+    if (results[2].status === 'fulfilled') {
+      statistics.value.read = results[2].value.data.total
+    }
+
+    // Recent books
+    if (results[3].status === 'fulfilled') {
+      recentBooks.value = results[3].value.data.items || []
+    }
+
+    // Reviews written by current user
+    if (results[4].status === 'fulfilled') {
+      myReviews.value = results[4].value.data.items || []
+      reviewTotal.value = results[4].value.data.total || 0
+    }
+
+    if (results.some(result => result.status === 'rejected')) {
+      ElMessage.warning('Some personal center information could not be loaded.')
+    }
+  } catch (error) {
+    if (error.response?.status === 401) {
+      user.value = null
+      ElMessage.warning('Please log in first.')
+      router.push('/login')
+    } else {
+      ElMessage.error('Failed to load personal information.')
+      console.error(error)
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+async function handleLogout() {
+  logoutLoading.value = true
+
+  try {
+    await api.post('/auth/logout')
+    ElMessage.success('Logged out successfully.')
+    router.push('/login')
+  } catch (error) {
+    ElMessage.error('Logout failed. Please try again.')
+    console.error(error)
+  } finally {
+    logoutLoading.value = false
+  }
+}
+
+onMounted(() => {
+  loadPersonalCenter()
+})
 </script>
 
 <style scoped>
 .personal-page {
-  padding: 40px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 35px 25px;
+}
+
+.page-header,
+.section-header,
+.profile-header,
+.recent-book,
+.review-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.page-header {
+  margin-bottom: 25px;
+}
+
+.page-header h1 {
+  margin-bottom: 8px;
+}
+
+.page-header p,
+.profile-header p,
+.recent-book p {
+  color: #909399;
 }
 
 .profile-card,
-.stats-card,
-.recent-card,
-.reviews-card {
-  margin-top: 20px;
+.section-card {
+  margin-bottom: 22px;
+  border-radius: 10px;
 }
 
 .profile-header {
-  display: flex;
-  align-items: center;
-  gap: 20px;
+  justify-content: flex-start;
 }
 
 .profile-header h2 {
   margin-bottom: 8px;
 }
 
-.profile-header p {
-  color: #909399;
+.user-avatar {
+  background: #409eff;
+  font-size: 28px;
+}
+
+.profile-details p {
+  margin: 12px 0;
+  color: #606266;
 }
 
 .stat-item {
@@ -182,7 +358,7 @@ const myReviews = ref([
 }
 
 .stat-item h3 {
-  font-size: 30px;
+  font-size: 32px;
   color: #409eff;
   margin-bottom: 8px;
 }
@@ -192,25 +368,52 @@ const myReviews = ref([
 }
 
 .recent-book {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 15px 0;
+  padding: 16px 0;
   border-bottom: 1px solid #ebeef5;
+}
+
+.book-info {
+  flex: 1;
 }
 
 .recent-book p {
-  color: #909399;
-  margin-top: 5px;
+  margin-top: 6px;
+  font-size: 13px;
 }
 
 .my-review {
-  padding: 15px 0;
+  padding: 18px 0;
   border-bottom: 1px solid #ebeef5;
 }
 
-.my-review p {
+.review-heading {
+  margin-bottom: 10px;
+}
+
+.review-content {
+  margin: 12px 0;
   color: #606266;
-  margin-top: 10px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.review-date,
+.review-count {
+  color: #909399;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .personal-page {
+    padding: 20px 12px;
+  }
+
+  .page-header {
+    align-items: flex-start;
+  }
+
+  .recent-book {
+    flex-wrap: wrap;
+  }
 }
 </style>
