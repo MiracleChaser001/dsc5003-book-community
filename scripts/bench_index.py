@@ -58,9 +58,8 @@ from pymysql.cursors import DictCursor
 def find_repo_root():
     """Locate the repository root by its db/schema.sql marker.
 
-    These scripts also run from R4_Task/scripts before the files are
-    copied into their final place, so walking up until the marker appears
-    is more reliable than assuming a fixed depth.
+    Walking up until the marker appears keeps the script working no matter
+    where it is invoked from.
     """
     for parent in Path(__file__).resolve().parents:
         if (parent / "db" / "schema.sql").exists():

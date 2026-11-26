@@ -7,7 +7,7 @@
     <el-tabs v-model="activeTab">
       <el-tab-pane label="Want to Read" name="want" />
       <el-tab-pane label="Reading" name="reading" />
-      <el-tab-pane label="Finished" name="read" />
+      <el-tab-pane label="Read" name="read" />
     </el-tabs>
 
     <el-alert
@@ -63,7 +63,7 @@
             >
               <el-option label="Want to Read" value="want" />
               <el-option label="Reading" value="reading" />
-              <el-option label="Finished" value="read" />
+              <el-option label="Read" value="read" />
             </el-select>
 
             <el-button

@@ -1,8 +1,8 @@
 # R4 交接说明
 
 R4 负责 **接口 8–16**（书评与阅读状态）以及 **E1 / E2 两个实验**。
-代码已并入正式目录，本文件夹只保留说明与报告草稿，不再放代码副本——
-`app/` 和 `scripts/` 是唯一事实来源，避免两份文件各自演化。
+代码在 `app/` 与 `scripts/` 里，本文件只说明位置与接入方式，不放代码副本，
+避免两份文件各自演化。
 
 ## 1. 交付物在哪
 
@@ -13,7 +13,7 @@ R4 负责 **接口 8–16**（书评与阅读状态）以及 **E1 / E2 两个实
 | `scripts/check_r4_endpoints.py` | 98 条契约断言，自建夹具、自清理 |
 | `scripts/bench_index.py` | E1：索引前后对比，输出 CSV + 图 |
 | `scripts/bench_concurrency.py` | E2：三种写入策略的并发对比 |
-| `R4_Task/docs/evaluation-r4.md` | 报告 Evaluation 全章英文草稿（5.1–5.4） |
+| `docs/evaluation-r4.md` | 报告 Evaluation 全章英文草稿（5.1–5.4） |
 
 `app/db.py`、`app/__init__.py`、`app/auth.py`、`app/books.py` 属 R3，R4 未改。
 

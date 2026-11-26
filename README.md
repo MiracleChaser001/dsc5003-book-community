@@ -24,8 +24,9 @@ Application Development.
 | Constraint tests | ✅ `scripts/test_constraints.py` — 7/7 |
 | Backend: catalog, auth, dictionaries | ✅ `app/` — 11 endpoints, `scripts/test_r3_api.py` 87/87 |
 | Backend: reviews, shelf | ✅ `app/reviews.py`, `app/reading.py` — 9 endpoints, `scripts/check_r4_endpoints.py` 98/98 |
-| Vue app | 🟡 scaffold only, `npm run build` passes |
+| Vue app | ✅ `web/` — 6 pages, browse / search / review / shelf; `npm run build` passes |
 | Experiments E1 / E2 | ✅ `scripts/bench_index.py`, `scripts/bench_concurrency.py` |
+| Manual acceptance script | ✅ `TESTING.md` — click-through checklist with expected results |
 <!-- ✅ done · 🟡 partial · ⬜ not started -->
 
 ---
@@ -55,6 +56,9 @@ Application Development.
 ├── data/                   dataset notes; `data/raw/` is not committed
 └── docs/                   ER diagram, API contract, plan, roles, test cases
 ```
+
+`TESTING.md` at the root is the manual acceptance checklist: it walks through the
+six pages in order and states what each step should show.
 
 ## Requirements
 
@@ -195,6 +199,8 @@ limited to CRUD on purpose and cannot drop an index.
 | `docs/api-contract.md` | all 20 endpoints, request/response shapes, error codes |
 | `docs/r3-test-cases.md` | R3's manual test cases and the limits of the script |
 | `docs/team-roles.md` | who owns which files, contribution statements |
+| `docs/handoff-r4.md` | which files implement endpoints 8–16, and how they attach |
+| `docs/evaluation-r4.md` | Evaluation chapter draft (sections 5.1–5.4) |
 | `data/README.md` | dataset source, licence, field mapping, cleaning counts |
 | `data/report-section.md` | the same material written as a report section |
 
@@ -210,8 +216,11 @@ author:
 > Recommendation Lists Through Topic Diversification," in *Proc. 14th Int.
 > World Wide Web Conf. (WWW)*, 2005, pp. 22–32.
 
-Book covers are read from `covers.openlibrary.org`, which serves them
-publicly; the frontend falls back to a placeholder when an ISBN has no cover.
+Book covers are loaded from `covers.openlibrary.org`, which serves them publicly.
+The frontend never depends on that request: every cover slot is first painted
+with a placeholder generated from the title, and the remote image fades in over
+it only after it loads. A slow, blocked or offline request therefore leaves a
+readable placeholder instead of an empty block.
 
 ## Academic integrity
 
