@@ -53,6 +53,8 @@ Application Development.
 │   └── reading.py          reading status and the personal shelf
 ├── web/                    Vue 3 frontend
 ├── scripts/                data import, tests, experiments
+├── run.bat                 start both servers, then the browser (Windows)
+├── run.sh                  the same for macOS / Linux
 ├── data/                   dataset notes; `data/raw/` is not committed
 └── docs/                   ER diagram, API contract, plan, roles, test cases
 ```
@@ -148,15 +150,41 @@ skipped and nulled.
 
 ## Running the application
 
+Install once:
+
 ```bash
-python -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
+python -m venv app/.venv
+app\.venv\Scripts\activate           # macOS/Linux: source app/.venv/bin/activate
 pip install -r requirements.txt
+cd web && npm install && cd ..
+```
+
+Then one command starts both servers and opens the page:
+
+```bash
+run.bat            # Windows — or just double-click the file
+./run.sh           # macOS / Linux
+```
+
+`scripts/run_dev.py` checks that the database answers, starts Flask on 5000 and
+Vite on 5173, waits until both respond, and only then opens
+`http://localhost:5173`. Ctrl+C stops both; if either server dies the other one
+is stopped too, so a half-running stack is never left behind. `--no-browser`,
+`--api-only` and `--web-only` skip part of it, and a server that is already
+running on either port is reused instead of started twice.
+
+MySQL is deliberately not started by the script: the port, the socket and the
+account differ per machine, so start it the way you normally do and keep the
+connection details in `.env`. The script reports the row counts it found, which
+makes an un-imported database obvious before the browser opens.
+
+To run the two halves by hand instead:
+
+```bash
 python -m app.app                    # http://127.0.0.1:5000/api/health
 
 # frontend (second terminal)
 cd web
-npm install
 npm run dev                          # http://localhost:5173
 ```
 

@@ -2,6 +2,7 @@
 
 | Script | Owner | Purpose |
 |---|---|---|
+| `run_dev.py` | R5 | start the API and the frontend together, wait for both, open the browser. Called by `run.bat` / `run.sh` |
 | `fetch_data.py` | R2 | download the three CSVs into `data/raw/` and verify the row counts. `--verify-only`, `--force` |
 | `import_data.py` | R2 | read `data/raw/`, clean, bulk insert. `--scale S\|L`, `--dry-run` |
 | `verify_db.sql` | R1 / R2 | post-build checklist: tables, row counts, constraints, indexes, view |

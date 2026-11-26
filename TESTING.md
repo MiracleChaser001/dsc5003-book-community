@@ -1,8 +1,10 @@
 # Manual acceptance checklist
 
-Use this to verify the system by hand. It assumes the app and the API are already
-running (see README, *Running the application*) and the S import is loaded
-(5,000 books / 1,000 users / 12,834 reviews / 50,000 reading records).
+Use this to verify the system by hand. Start everything with `run.bat`
+(`./run.sh` on macOS/Linux), or with the two commands under README, *Running the
+application*; the browser then opens `http://localhost:5173`. This checklist
+assumes the S import is loaded (5,000 books / 1,000 users / 12,834 reviews /
+50,000 reading records).
 
 Tick each row only when the screen shows what the *Expected* column says. Rows
 marked **N** are negative cases: the point is that the system refuses.

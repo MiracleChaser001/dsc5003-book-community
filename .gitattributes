@@ -9,6 +9,10 @@
 *.md    text eol=lf
 *.yml   text eol=lf
 
+# Batch files must keep CRLF: cmd.exe misreads labels in an LF-only file.
+*.bat   text eol=crlf
+*.sh    text eol=lf
+
 *.png   binary
 *.jpg   binary
 *.jpeg  binary
