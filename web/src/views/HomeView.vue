@@ -53,10 +53,9 @@
         :lg="6"
       >
         <el-card class="book-card">
-          <img
-            v-if="book.cover_url"
+          <BookCover
             :src="book.cover_url"
-            :alt="book.title"
+            :title="book.title"
             class="book-cover"
           />
 
@@ -107,6 +106,7 @@
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
+import BookCover from '../components/BookCover.vue'
 
 const router = useRouter()
 

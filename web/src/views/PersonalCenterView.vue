@@ -117,13 +117,25 @@
           >
             <div class="review-heading">
               <strong>{{ review.book?.title || 'Unknown Book' }}</strong>
-              <el-button
-                link
-                type="primary"
-                @click="router.push(`/books/${review.book_id}`)"
-              >
-                View Book
-              </el-button>
+
+              <div class="review-actions">
+                <el-button
+                  link
+                  type="primary"
+                  @click="router.push(`/books/${review.book_id}`)"
+                >
+                  View Book
+                </el-button>
+
+                <el-button
+                  link
+                  type="danger"
+                  :loading="deletingId === review.review_id"
+                  @click="deleteReview(review)"
+                >
+                  Delete
+                </el-button>
+              </div>
             </div>
 
             <el-rate :model-value="review.rating" disabled />
@@ -154,7 +166,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
 const router = useRouter()
 
@@ -177,6 +189,7 @@ const statistics = ref({
 const recentBooks = ref([])
 const myReviews = ref([])
 const reviewTotal = ref(0)
+const deletingId = ref(null)
 
 function formatDate(value) {
   if (!value) return 'N/A'
@@ -273,6 +286,51 @@ async function loadPersonalCenter() {
     }
   } finally {
     loading.value = false
+  }
+}
+
+async function deleteReview(review) {
+  if (deletingId.value !== null) return
+
+  try {
+    await ElMessageBox.confirm(
+      `Delete your review of "${review.book?.title || 'this book'}"? The book rating is recalculated afterwards.`,
+      'Delete review',
+      {
+        type: 'warning',
+        confirmButtonText: 'Delete',
+        cancelButtonText: 'Cancel'
+      }
+    )
+  } catch (cancelled) {
+    return
+  }
+
+  deletingId.value = review.review_id
+
+  try {
+    await api.delete(`/reviews/${review.review_id}`)
+
+    myReviews.value = myReviews.value.filter(
+      item => item.review_id !== review.review_id
+    )
+    reviewTotal.value = Math.max(0, reviewTotal.value - 1)
+    ElMessage.success('Review deleted.')
+  } catch (error) {
+    if (error.response?.status === 401) {
+      ElMessage.error('Your session has expired. Please log in again.')
+      router.push('/login')
+    } else if (error.response?.status === 404) {
+      myReviews.value = myReviews.value.filter(
+        item => item.review_id !== review.review_id
+      )
+      reviewTotal.value = Math.max(0, reviewTotal.value - 1)
+      ElMessage.warning('This review no longer exists.')
+    } else {
+      ElMessage.error('Failed to delete the review. Please try again.')
+    }
+  } finally {
+    deletingId.value = null
   }
 }
 
@@ -387,7 +445,17 @@ onMounted(() => {
 }
 
 .review-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 10px;
+}
+
+.review-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .review-content {

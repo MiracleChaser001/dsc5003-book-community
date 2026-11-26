@@ -34,10 +34,9 @@
           :lg="6"
         >
           <el-card class="book-card">
-            <img
-              v-if="book.cover_url"
+            <BookCover
               :src="book.cover_url"
-              :alt="book.title"
+              :title="book.title"
               class="book-cover"
             />
 
@@ -92,6 +91,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import BookCover from '../components/BookCover.vue'
 
 const api = axios.create({
   baseURL: '/api',

@@ -21,17 +21,11 @@
 
         <div class="book-layout">
           <div class="cover-area">
-            <el-image
-              v-if="book.cover_url"
+            <BookCover
               :src="book.cover_url"
-              fit="contain"
+              :title="book.title"
               class="book-cover"
-            >
-              <template #error>
-                <div class="cover-placeholder">No Cover</div>
-              </template>
-            </el-image>
-            <div v-else class="cover-placeholder">No Cover</div>
+            />
           </div>
 
           <el-card class="detail-card">
@@ -178,13 +172,68 @@
             >
               <div class="review-header">
                 <strong>{{ review.username }}</strong>
-                <el-rate :model-value="review.rating" disabled />
+
+                <div class="review-actions">
+                  <el-rate
+                    v-if="editingId !== review.review_id"
+                    :model-value="review.rating"
+                    disabled
+                  />
+
+                  <template v-if="isOwner(review) && editingId !== review.review_id">
+                    <el-button link type="primary" @click="startEdit(review)">
+                      Edit
+                    </el-button>
+                    <el-button
+                      link
+                      type="danger"
+                      :loading="deletingId === review.review_id"
+                      @click="removeReview(review)"
+                    >
+                      Delete
+                    </el-button>
+                  </template>
+                </div>
               </div>
 
-              <p v-if="review.content">{{ review.content }}</p>
-              <p v-else class="empty-content">No written comment.</p>
+              <template v-if="editingId === review.review_id">
+                <div class="edit-box">
+                  <el-rate v-model="editRating" />
 
-              <small>{{ formatDate(review.created_at) }}</small>
+                  <el-input
+                    v-model="editContent"
+                    type="textarea"
+                    :rows="4"
+                    maxlength="10000"
+                    show-word-limit
+                    placeholder="Share your thoughts about this book..."
+                  />
+
+                  <div class="edit-actions">
+                    <el-button
+                      type="primary"
+                      :loading="savingId === review.review_id"
+                      :disabled="editRating === 0"
+                      @click="saveEdit(review)"
+                    >
+                      Save
+                    </el-button>
+                    <el-button @click="cancelEdit">Cancel</el-button>
+                  </div>
+                </div>
+              </template>
+
+              <template v-else>
+                <p v-if="review.content">{{ review.content }}</p>
+                <p v-else class="empty-content">No written comment.</p>
+
+                <small>
+                  {{ formatDate(review.created_at) }}
+                  <span v-if="review.updated_at !== review.created_at">
+                    · edited {{ formatDate(review.updated_at) }}
+                  </span>
+                </small>
+              </template>
             </el-card>
           </div>
 
@@ -245,6 +294,8 @@
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import axios from 'axios'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import BookCover from '../components/BookCover.vue'
 import ReviewForm from './ReviewForm.vue'
 
 const route = useRoute()
@@ -257,6 +308,13 @@ const loading = ref(true)
 const reviewsLoading = ref(false)
 const sessionLoading = ref(true)
 const authenticated = ref(false)
+const currentUserId = ref(null)
+
+const editingId = ref(null)
+const editRating = ref(0)
+const editContent = ref('')
+const savingId = ref(null)
+const deletingId = ref(null)
 
 const submitting = ref(false)
 const error = ref('')
@@ -319,12 +377,14 @@ async function checkSession() {
   try {
     const response = await api.get('/auth/session')
     authenticated.value = response.data.authenticated
+    currentUserId.value = response.data.user_id ?? null
 
     if (authenticated.value) {
       await loadReadingStatus()
     }
   } catch (err) {
     authenticated.value = false
+    currentUserId.value = null
   } finally {
     sessionLoading.value = false
   }
@@ -477,6 +537,132 @@ async function addReview(review) {
   }
 }
 
+function isOwner(review) {
+  return currentUserId.value !== null && review.user_id === currentUserId.value
+}
+
+function startEdit(review) {
+  editingId.value = review.review_id
+  editRating.value = review.rating
+  editContent.value = review.content || ''
+  submitError.value = ''
+}
+
+function cancelEdit() {
+  editingId.value = null
+  editRating.value = 0
+  editContent.value = ''
+}
+
+function applyBookRating(bookRating) {
+  if (!bookRating || !book.value) return
+
+  book.value.avg_rating = bookRating.avg_rating
+  book.value.review_count = bookRating.review_count
+}
+
+function errorMessage(error) {
+  if (error.response?.status === 401) {
+    authenticated.value = false
+    return 'Your session has expired. Please log in again.'
+  }
+  if (error.response?.status === 403) {
+    return 'You can only change your own review.'
+  }
+  if (error.response?.status === 404) {
+    return 'This review no longer exists.'
+  }
+
+  return (
+    error.response?.data?.message ||
+    error.response?.data?.error?.message ||
+    'The request could not be completed. Please try again.'
+  )
+}
+
+async function saveEdit(review) {
+  if (savingId.value !== null || editRating.value === 0) return
+
+  savingId.value = review.review_id
+  submitError.value = ''
+
+  try {
+    const response = await api.put(`/reviews/${review.review_id}`, {
+      rating: editRating.value,
+      content: editContent.value.trim() || null
+    })
+
+    const index = reviews.value.findIndex(
+      item => item.review_id === review.review_id
+    )
+
+    if (index >= 0) {
+      reviews.value.splice(index, 1, response.data.review)
+    }
+
+    applyBookRating(response.data.book_rating)
+    cancelEdit()
+    ElMessage.success('Review updated.')
+  } catch (error) {
+    submitError.value = errorMessage(error)
+
+    if (error.response?.status === 404) {
+      reviews.value = reviews.value.filter(
+        item => item.review_id !== review.review_id
+      )
+      reviewsTotal.value = Math.max(0, reviewsTotal.value - 1)
+      cancelEdit()
+    }
+  } finally {
+    savingId.value = null
+  }
+}
+
+async function removeReview(review) {
+  if (deletingId.value !== null) return
+
+  try {
+    await ElMessageBox.confirm(
+      'Delete your review of this book? The book rating is recalculated afterwards.',
+      'Delete review',
+      {
+        type: 'warning',
+        confirmButtonText: 'Delete',
+        cancelButtonText: 'Cancel'
+      }
+    )
+  } catch (cancelled) {
+    return
+  }
+
+  deletingId.value = review.review_id
+  submitError.value = ''
+
+  try {
+    const response = await api.delete(`/reviews/${review.review_id}`)
+
+    reviews.value = reviews.value.filter(
+      item => item.review_id !== review.review_id
+    )
+    reviewsTotal.value = Math.max(0, reviewsTotal.value - 1)
+    applyBookRating(response.data.book_rating)
+    cancelEdit()
+    ElMessage.success('Review deleted.')
+  } catch (error) {
+    submitError.value = errorMessage(error)
+
+    if (error.response?.status === 404) {
+      reviews.value = reviews.value.filter(
+        item => item.review_id !== review.review_id
+      )
+      reviewsTotal.value = Math.max(0, reviewsTotal.value - 1)
+      cancelEdit()
+    }
+  } finally {
+    deletingId.value = null
+  }
+}
+
 function formatDate(value) {
   if (!value) return ''
 
@@ -494,6 +680,7 @@ watch(
     submitSuccess.value = false
     shelfError.value = ''
     shelfSuccess.value = ''
+    cancelEdit()
 
     await loadBook()
 
@@ -543,16 +730,6 @@ checkSession()
 .book-cover {
   width: 200px;
   height: 280px;
-}
-
-.cover-placeholder {
-  width: 200px;
-  height: 280px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f2f3f5;
-  color: #909399;
 }
 
 .detail-card {
@@ -616,6 +793,24 @@ checkSession()
   align-items: center;
   justify-content: space-between;
   gap: 15px;
+}
+
+.review-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.edit-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.edit-actions {
+  display: flex;
+  gap: 10px;
 }
 
 .review-card p {
