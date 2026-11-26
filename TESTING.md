@@ -66,7 +66,7 @@ marked **N** are negative cases: the point is that the system refuses.
 | D5 | `/shelf` | Use the *Change status* dropdown on a card | Card moves to the matching tab immediately |
 | D6 | `/shelf` | Click **Remove** on a card | Card disappears from that tab |
 | D6b | detail | Click **Remove from Shelf** on a book that is on the shelf | Status line disappears and the button goes away |
-| D7 **N** | `/shelf` while logged out | Open the URL directly | Login prompt instead of an empty shelf |
+| D7 **N** | `/shelf` while logged out | Open the URL directly | `Authentication required` with a **Go to Login** button instead of an empty shelf |
 | D8 | `/me` | Open the personal centre | *Reading Statistics* counts match the shelf tabs |
 
 ## E. Personal centre and session
@@ -77,8 +77,8 @@ marked **N** are negative cases: the point is that the system refuses.
 | E2 | `/me` | Read *My Reviews* | Your reviews with book title, stars and text |
 | E3 | `/me` | Click **Delete** on a review, confirm | Row disappears, the `n reviews` count decreases |
 | E4 | header | Click **Log Out** | Back to the login page; username field empty |
-| E5 **N** | `/me` after logout | Open the URL directly | `Please log in to view your personal center.` |
-| E6 **N** | `/shelf` after logout | Open the URL directly | Login prompt, not a stack trace or a blank page |
+| E5 **N** | `/me` after logout | Open the URL directly | Toast `Please log in first.` and you land on `/login`, not on a half-empty profile |
+| E6 **N** | `/shelf` after logout | Open the URL directly | `Authentication required` with a **Go to Login** button, not a crash or a blank page |
 
 ## F. Bad input and missing data
 
