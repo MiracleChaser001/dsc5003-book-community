@@ -160,7 +160,7 @@ const registerRules = {
   ],
   password: [
     { required: true, message: 'Please create a password', trigger: 'blur' },
-    { min: 6, message: 'Password must be at least 6 characters', trigger: 'blur' }
+    { min: 8, message: 'Password must be at least 8 characters', trigger: 'blur' }
   ],
   confirmPassword: [
     { required: true, message: 'Please confirm your password', trigger: 'blur' },

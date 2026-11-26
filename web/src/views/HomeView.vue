@@ -121,7 +121,7 @@ const total = ref(0)
 
 // Pagination
 const currentPage = ref(1)
-const pageSize = 4
+const pageSize = 12
 
 // Loading and error states
 const loading = ref(false)
