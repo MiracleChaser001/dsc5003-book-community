@@ -13,8 +13,17 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
-from flask import Blueprint, Flask, jsonify, request, redirect
+from flask import Blueprint, Flask, abort, jsonify, request, redirect, send_from_directory
 from werkzeug.exceptions import BadRequest, HTTPException
+
+
+# A production build of the frontend, when present, is served by this process,
+# so one port is enough and no Node installation is needed at run time.
+DIST_DIR = Path(__file__).resolve().parent.parent / "web" / "dist"
+
+
+def _built_frontend():
+    return DIST_DIR if (DIST_DIR / "index.html").is_file() else None
 
 
 class APIError(Exception):
@@ -141,7 +150,27 @@ def create_app(test_config=None):
 
     @app.get("/")
     def index():
+        built = _built_frontend()
+        if built is not None:
+            return send_from_directory(built, "index.html")
         return redirect("/api/health")
+
+    @app.get("/<path:requested>")
+    def built_frontend(requested):
+        """Serve `web/dist` when the frontend was built, with SPA fallback.
+
+        Without a build this route does not exist in practice: every unknown
+        path still has to answer 404. `/api/...` is never handled here, so a
+        wrong API path keeps returning the JSON error envelope.
+        """
+        built = _built_frontend()
+        if built is None or requested == "api" or requested.startswith("api/"):
+            abort(404)
+        if (built / requested).is_file():
+            return send_from_directory(built, requested)
+        if "." in requested.rsplit("/", 1)[-1]:
+            abort(404)
+        return send_from_directory(built, "index.html")
 
     @app.get("/api/health")
     def health():

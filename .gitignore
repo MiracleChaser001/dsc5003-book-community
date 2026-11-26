@@ -27,6 +27,11 @@ data-raw/
 *.dump
 scripts/out/
 
+# Portable build: the database server, its data directory and build output
+runtime/
+build/
+dist-launcher/
+
 # Archives handed round the group (never part of the source tree)
 *.zip
 

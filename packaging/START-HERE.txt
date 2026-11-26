@@ -1,0 +1,47 @@
+Book Community 便携版（Windows 10/11 64 位）
+============================================
+
+一、怎么启动
+  1. 把整个 BookCommunity 文件夹解压到任意位置，路径里最好不要有中文或空格。
+  2. 双击 BookCommunity.exe。
+  3. 第一次启动会自动初始化数据库并导入书目，约 1-3 分钟，黑窗口里能看到进度。
+  4. 结束后浏览器自动打开 http://127.0.0.1:8080；没有自动弹出，就手动在浏览器里输入这个地址。
+  5. 关闭黑窗口（或按 Ctrl+C）即停止全部服务。数据保存在 runtime\mysql-data 里，下次启动直接可用。
+
+二、需要什么
+  不需要单独安装 MySQL、Python 或 Node.js，数据库服务端、后端与打包好的前端都在这个文件夹里。
+  唯一要求：Windows 10/11 64 位。
+  默认端口 8080，被占用时会自动换一个，以黑窗口打印的地址为准。
+
+三、开始使用
+  顶部 Register 注册一个账号（密码至少 8 位）即可写书评、加书架。
+  首页可按书名搜索、按年份筛选、按评分/年份排序。
+
+四、清空重来 / 换数据规模
+  关闭窗口后删除 runtime\mysql-data 文件夹，再双击 exe，会重新建库并导入。
+  想要全量数据（271,061 本书）：在该目录打开命令行执行
+      BookCommunity.exe --scale L
+  导入较慢，且占用约 1 GB 磁盘；--scale S（默认）是 5,000 本，够演示用。
+
+五、出问题怎么办
+  runtime\mysql-error.log 是数据库日志，启动失败时先看它的最后几行。
+  若提示数据库起不来，先确认没有另一个 BookCommunity 窗口还开着（数据目录不能同时被两个进程使用）。
+
+六、许可与来源
+  数据库：MySQL Community Server 8.4，GPL v2，许可见 runtime\mysql\LICENSE。
+  书目数据：Book-Crossing（C.-N. Ziegler 等，2004），仅用于课程作业，不随本项目再分发。
+
+English
+-------
+1. Unzip the folder anywhere (avoid non-ASCII characters in the path).
+2. Double-click BookCommunity.exe.
+3. The first run initialises the bundled database and imports the catalogue;
+   this takes a minute or two and the console shows the progress.
+4. The browser opens http://127.0.0.1:8080 when it is ready. If it does not,
+   open that address yourself.
+5. Close the console window to stop everything. Data stays in runtime\mysql-data.
+
+Nothing has to be installed beforehand: the database server, the backend and
+the built frontend all live in this folder. Delete runtime\mysql-data to start
+from an empty database. `BookCommunity.exe --scale L` imports the full
+271,061-book catalogue instead of the 5,000-book sample.

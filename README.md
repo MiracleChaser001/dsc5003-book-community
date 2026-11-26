@@ -26,6 +26,7 @@ Application Development.
 | Backend: reviews, shelf | ✅ `app/reviews.py`, `app/reading.py` — 9 endpoints, `scripts/check_r4_endpoints.py` 98/98 |
 | Vue app | ✅ `web/` — 6 pages, browse / search / review / shelf; `npm run build` passes |
 | Experiments E1 / E2 | ✅ `scripts/bench_index.py`, `scripts/bench_concurrency.py` |
+| Portable Windows build | ✅ `desktop/` + `packaging/` — one exe starts MySQL, the API and the UI |
 | Manual acceptance script | ✅ `TESTING.md` — click-through checklist with expected results |
 <!-- ✅ done · 🟡 partial · ⬜ not started -->
 
@@ -52,6 +53,8 @@ Application Development.
 │   ├── reviews.py          review list and the three owner-only writes
 │   └── reading.py          reading status and the personal shelf
 ├── web/                    Vue 3 frontend
+├── desktop/                portable launcher: MySQL, API and frontend in one process
+├── packaging/              assembly of the portable Windows package
 ├── scripts/                data import, tests, experiments
 ├── run.bat                 start both servers, then the browser (Windows)
 ├── run.sh                  the same for macOS / Linux
@@ -187,6 +190,37 @@ python -m app.app                    # http://127.0.0.1:5000/api/health
 cd web
 npm run dev                          # http://localhost:5173
 ```
+
+### Single port, no Node at run time
+
+Once `web/dist` exists (`npm run build`), the API serves the built frontend
+itself: `/` returns the app, unknown paths fall back to `index.html` so a
+reload on `/books/42` works, `/api/...` keeps answering JSON, and
+`FRONTEND_ORIGIN` is not needed because the browser and the API share an
+origin. That is how the portable build below runs.
+
+## Portable build (Windows)
+
+`desktop/` is a launcher that brings the whole system up from one executable:
+it starts the MySQL server that ships beside it, creates the schema, imports
+the catalogue on first run, serves the API and the built frontend on one port,
+and opens the browser.
+
+```bash
+npm --prefix web run build                       # frontend bundle
+python desktop/build_exe.py                      # -> build/exe/BookCommunity
+python packaging/assemble_portable.py --mysql-zip mysql-8.4.3-winx64.zip
+```
+
+The last step copies the server subset out of the official MySQL archive,
+adds `data/raw/` and `packaging/START-HERE.txt`, and writes
+`dist/portable/dsc5003-book-community-portable-win64.zip`. Build it from a
+copy of the project in a short neutral path if the executable is going to
+other people: the build path is embedded in the archive.
+
+Nothing in the launched folder depends on the machine that built it — the
+ports are picked at start-up and every path is resolved from the folder holding
+the executable.
 
 The browser talks to 5173 only; Vite proxies `/api` to Flask. Do not call
 `:5000` directly — the session cookie is `SameSite=Lax`, so a cross-origin XHR
