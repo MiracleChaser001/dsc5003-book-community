@@ -46,8 +46,8 @@ flowchart LR
 | Storage | MySQL 8, InnoDB | Keys, `CHECK` constraints, foreign keys, cascade rules, the aggregates behind the rating column |
 
 In development the browser talks to Vite, which proxies `/api` to Flask. In the
-portable build there is one process and one port: Flask serves `web/dist` and
-the API together, so a reload on `/books/42` still resolves.
+portable build, Flask serves `web/dist` and the API on one HTTP port. A separate
+local MySQL process handles database connections.
 
 ## Features
 
@@ -69,9 +69,9 @@ a reading status outside the three allowed values never gets in.
 
 | Tool | Version | Notes |
 |---|---|---|
-| MySQL | 8.0.16 or newer | `CHECK` constraints are only enforced from 8.0.16; developed on 8.4 |
+| MySQL | 8.0.19 or newer | The shelf upsert uses a row alias introduced in 8.0.19. The benchmarks used 8.4.9. |
 | Python | 3.11 or newer | developed on 3.13 |
-| Node.js | 20.19 or newer, or 22.12+ | what Vite 8 requires; developed on 22 |
+| Node.js | `^20.19.0 \|\| >=22.12.0` | Vite 8 engine range in the lockfile; developed on Node 22 |
 
 ## Quick start
 
@@ -87,11 +87,25 @@ chosen at start-up and every path is resolved from the folder itself.
 
 ### From source
 
+From the repository root, create and activate a virtual environment:
+
 ```bash
-python -m venv app/.venv
-app\.venv\Scripts\activate          # macOS/Linux: source app/.venv/bin/activate
-pip install -r requirements.txt
-cd web && npm install && cd ..
+# macOS / Linux
+python3 -m venv app/.venv
+source app/.venv/bin/activate
+```
+
+```bat
+:: Windows Command Prompt
+py -m venv app\.venv
+app\.venv\Scripts\activate.bat
+```
+
+Install the backend and locked frontend dependencies from that environment:
+
+```bash
+python -m pip install -r requirements.txt
+npm ci --prefix web
 ```
 
 Create the database, then copy `.env.example` to `.env` and fill in the account
@@ -103,6 +117,10 @@ mysql -u root -p < db/indexes.sql
 mysql -u root -p < db/views.sql
 cp .env.example .env
 ```
+
+In Windows Command Prompt, use `copy .env.example .env` for that last step.
+Create the application account as shown under **Database**, set its password
+and a fresh Flask secret in `.env`, and keep `DB_NAME=book_community`.
 
 The catalogue is empty until the dataset is imported (`scripts/fetch_data.py`,
 then `scripts/import_data.py --scale S`; see **Data**). After that, one command
@@ -140,7 +158,7 @@ Nine tables, one view, five indexes:
 |---|---|
 | Catalogue | `books`, `authors`, `book_authors`, `publishers`, `tags`, `book_tags` |
 | People and activity | `users`, `reviews`, `reading_records` |
-| View | `v_book_detail` — bibliographic record with author list, tag list, average rating and review count in one row; used by `db/queries.sql` and the report |
+| View | `v_book_detail` — one row per book with its publisher, ordered authors, average rating and review count. The detail API fetches tags separately. |
 | Indexes | `idx_books_title`, `idx_books_year_rating`, `idx_reviews_book`, `idx_rr_user_status`, `idx_book_tags_tag` |
 
 Build order matters: the indexes and the view need the tables, and the demo rows
@@ -176,15 +194,18 @@ python -c "import secrets; print(secrets.token_hex(32))"   # FLASK_SECRET_KEY
 
 ## Data
 
-The dataset is **not** committed: the Book-Crossing licence forbids
-redistribution, and `.gitignore` excludes `data/raw/`. Fetch and verify it once,
-then import at the scale you need:
+The repository excludes the raw Book-Crossing CSVs. Before importing, set
+`DB_ADMIN_USER` and `DB_ADMIN_PASSWORD` in the local `.env` for an account
+permitted to truncate the project tables. Keep the application account's
+permissions at CRUD. Fetch the files, then choose one scale:
 
 ```bash
 python scripts/fetch_data.py                # download + verify into data/raw/
 python scripts/import_data.py --scale S     # 5,000 books — development and demo
-python scripts/import_data.py --scale L     # 271,061 books — for E1
 ```
+
+For the full E1 dataset, run `python scripts/import_data.py --scale L` instead.
+Each import replaces the previous contents of the nine tables.
 
 | Scale | Books | Users | Reviews | Reading records | Used for |
 |---|---|---|---|---|---|
@@ -219,8 +240,18 @@ stable code rather than on prose.
 
 ## Experiments
 
-Both scripts write raw results to `scripts/out/` (gitignored) with the scale in
-the file name; the figures in the report are drawn from those files.
+Both scripts write CSV results to `scripts/out/` with the scale in the
+filename. To produce charts on a repeat run, install Matplotlib in the active
+environment with `python -m pip install matplotlib`. After importing S, run:
+
+```bash
+python scripts/bench_index.py --runs 20 --label S
+python scripts/bench_concurrency.py --users 20 --rounds 3 --label S
+```
+
+E2 writes `fig-e2-lost-update-S.png` using the first round's stored and
+committed review counts. To repeat at L, import L first and pass `--label L`
+to both scripts. The label names the output files.
 
 ### E1 — do the five indexes pay for themselves
 
@@ -228,9 +259,9 @@ Twenty runs per query, mean reported; L scale, buffer pool 128 MB.
 
 | Query | Without indexes | With indexes | Change | Plan |
 |---|---|---|---|---|
-| Q1 · books by year range, top rated first | 57.0 ms | 0.44 ms | **128×** | `idx_books_year_rating`, backward index scan, sort removed |
-| Q4 · all reviews of one book | 1.63 ms | 0.48 ms | **3.4×** | `idx_reviews_book`, backward index scan |
-| Q5 · books carrying one tag | 7.04 ms | 6.98 ms | 1.01× | index **not chosen**; `PRIMARY` plus filesort |
+| Q1 · first 20 books from one year, highest rated first | 57.0 ms | 0.44 ms | **128×** | `idx_books_year_rating`, backward index scan, sort removed |
+| Q4 · latest 20 reviews of one book | 1.63 ms | 0.48 ms | **3.4×** | `idx_reviews_book`, backward index scan |
+| Q5 · first 20 entries on one reader's shelf, filtered by status | 7.04 ms | 6.98 ms | 1.01× | optimizer chose `PRIMARY` and filesort in both plans |
 
 The third row is the useful one: an index that exists is not an index the
 optimizer uses. Q1 and Q4 also scale — at S the same indexes buy 3.9× and 1.16×,
@@ -238,11 +269,11 @@ so the benefit grows with the table.
 
 ### E2 — twenty users rating the same book at once
 
-| Variant | What the write does | Rows after 20 concurrent writers | Average |
+| Variant | What the write does | Stored review count | Stored average |
 |---|---|---|---|
-| A · read–modify–write | read the row, add one, write it back | **1 of 20 survives** | 5.0 instead of 3.0 |
-| B · row lock | `SELECT ... FOR UPDATE`, then update | 20 of 20 | 3.0 (one 0.01 drift at L) |
-| C · recompute | insert the review, then recompute the aggregate from `reviews` | 20 of 20 | 3.0, all six rounds |
+| A · read–modify–write | read the summary, add one, write it back | Stored count 1; all 20 reviews committed | 1.00 or 5.00 instead of 3.00 at S |
+| B · row lock | `SELECT ... FOR UPDATE`, then update | 20 | 3.0 (one 0.01 drift at L) |
+| C · recompute | lock the book, insert the review, recompute from `reviews` | Stored count 20 | 3.0, all six rounds |
 
 A is the lost-update anomaly the course describes; B and C are the two fixes,
 and the application uses them together: every write takes the `books` row with
@@ -250,15 +281,14 @@ and the application uses them together: every write takes the `books` row with
 the same transaction. The lock serialises the writers; the recomputation keeps
 the stored average honest even if a review is edited or deleted.
 
-E1 needs an account allowed to run DDL, so both scripts read `DB_ADMIN_USER` and
-`DB_ADMIN_PASSWORD` from `.env` when present. The application account is limited
-to CRUD on purpose and cannot drop an index.
+E1 uses `DB_ADMIN_USER` and `DB_ADMIN_PASSWORD` to change indexes. E2 uses
+the application account to create and remove its test records.
 
 ## Verification
 
 | Check | What it covers | Result |
 |---|---|---|
-| `python scripts/test_constraints.py` | Constraint attacks: rating out of range, duplicate review, illegal status, orphan foreign key | 7 / 7 rejected |
+| `python scripts/test_constraints.py` | Duplicate username, ISBN and shelf key; invalid publisher, rating, year and reading status | 7 / 7 rejected |
 | `python scripts/test_r3_api.py` | Auth and catalogue over real HTTP against a server it starts itself | 87 / 87 |
 | `python scripts/check_r4_endpoints.py` | Reviews, shelf and ownership rules through the Flask test client | 98 / 98 |
 | `TESTING.md` | Manual acceptance: every screen, in order, with the expected result | click-through checklist |
@@ -288,7 +318,7 @@ against an imported database.
 │   ├── reviews.py          review list and the three owner-only writes
 │   └── reading.py          reading status and the personal shelf
 ├── web/                    Vue 3 frontend, one view per route
-├── desktop/                portable launcher: database, API and UI in one process
+├── desktop/                portable launcher for local MySQL and the web app
 ├── packaging/              assembly of the portable Windows package
 ├── scripts/                import, tests, experiments, dev runner
 ├── run.bat, run.sh         start both servers, then the browser

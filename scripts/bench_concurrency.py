@@ -31,6 +31,7 @@ Usage
 Output
 ------
     scripts/out/e2_concurrency_<LABEL>.csv
+    scripts/out/fig-e2-lost-update-<LABEL>.png  (when matplotlib is installed)
 """
 
 import argparse
@@ -294,6 +295,34 @@ def read_state(conn, book_id):
     }
 
 
+def plot_review_counts(rows, label):
+    """Plot stored and committed counts from the first measured round."""
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:
+        return
+
+    first_round = [row for row in rows if row["round"] == 1]
+    positions = range(len(first_round))
+    fig, ax = plt.subplots(figsize=(6.8, 3.6), dpi=150)
+    ax.bar([i - 0.18 for i in positions], [row["stored_count"] for row in first_round],
+           width=0.36, label="Stored count")
+    ax.bar([i + 0.18 for i in positions], [row["expected_count"] for row in first_round],
+           width=0.36, label="Committed reviews")
+    ax.set_xticks(list(positions), [row["variant"].split("_", 1)[0] for row in first_round])
+    ax.set_xlabel("Write strategy")
+    ax.set_ylabel("Reviews")
+    ax.set_title(f"Concurrent review counts, round 1 (scale {label})")
+    ax.legend()
+    fig.tight_layout()
+    path = OUT_DIR / f"fig-e2-lost-update-{label}.png"
+    fig.savefig(path)
+    plt.close(fig)
+    print(f"figure -> {path}")
+
+
 def main():
     args = parse_args()
     if args.users < 2:
@@ -366,6 +395,7 @@ def main():
         print(f"{name:22s} {mean_count:16.2f} {mean_avg:17.3f} {bad:>3}/{len(subset)}")
 
     print(f"\nraw -> {path}")
+    plot_review_counts(rows, args.label)
 
 
 if __name__ == "__main__":

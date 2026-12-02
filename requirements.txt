@@ -1,6 +1,6 @@
 # Runtime
 Flask
-PyMySQL
+PyMySQL[rsa]
 python-dotenv
 
 # Tests

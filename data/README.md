@@ -12,10 +12,10 @@ Script: `scripts/import_data.py`. Schema: `db/schema.sql` (owned by R1).
 | 数据集 | Book-Crossing |
 | 采集者 | Cai-Nicolas Ziegler，2004 年 8–9 月，4 周爬取 BookCrossing.com |
 | 规模 | 271,379 本书 / 278,858 用户 / 1,149,780 条评分（显式 1–10 + 隐式 0） |
-| 许可 | **仅限研究用途**，使用时须致谢原作者。数据集**不得再分发、不得商用** |
-| 原始页面 | `http://www2.informatik.uni-freiburg.de/~cziegler/BX/` — **2026-11 已 404，链接失效** |
+| 本项目的使用方式 | 用于课程的导入与性能实验，注明采集者和论文。源码仓库仅提供获取和清洗脚本。 |
+| 原始数据说明 | [University of Freiburg · BookCrossing Dataset](https://dbis.informatik.uni-freiburg.de/forschung/projekte/2nd-Gen-RS/) |
 | 获取方式 | `python scripts/fetch_data.py` 下载并校验到 `data/raw/`；无法联网时由组内成员提供这三个文件，再跑 `--verify-only` 校验。**不要自行另找镜像**——多数镜像的 `BX-Books.csv` 是截断的坏文件 |
-| 原始出处 | GitHub 镜像 `ashwanidv100/Recommendation-System---Book-Crossing-Dataset`（`BX-CSV-Dump/` 目录） |
+| 下载镜像 | GitHub 镜像 `ashwanidv100/Recommendation-System---Book-Crossing-Dataset`（`BX-CSV-Dump/` 目录） |
 | 访问日期 | 2026-11-15 |
 
 **数据放在哪里**：CSV 放在 `data/raw/` 里，脚本按以下顺序自动查找，找到即用，
@@ -29,7 +29,7 @@ Script: `scripts/import_data.py`. Schema: `db/schema.sql` (owned by R1).
 > 仓库**不含** CSV（被 `.gitignore` 排除）。拿到代码后先跑
 > `python scripts/fetch_data.py`，它会把三个文件放到第 1 个位置并校验完整性。
 
-**许可边界**：数据仅限本课程项目组内部使用。CSV **不进 git、不发公开网盘、
+**项目组的数据管理约定**：数据用于本课程项目。CSV **不进 git、不发公开网盘、
 不传给组外人员**；GitHub 仓库里只保留本文件、`fetch_data.py` 与导入脚本，来源声明写在根目录
 `README.md` 的 *Data source & citation* 一节。`.gitignore` 已包含 `data/raw/*`、`data-raw/` 与 `*.csv`。
 
@@ -205,7 +205,7 @@ MySQL 严格模式下这一行会让整批插入失败，所以导入脚本会**
 ## 8. 引用（IEEE）
 
 > [1] C.-N. Ziegler, "Book-Crossing Dataset," 2004. [Online].
-> Available: http://www2.informatik.uni-freiburg.de/~cziegler/BX/
+> Available: https://dbis.informatik.uni-freiburg.de/forschung/projekte/2nd-Gen-RS/
 > (accessed Nov. 15, 2026).
 >
 > [2] C.-N. Ziegler, S. M. McNee, J. A. Konstan, and G. Lausen,
@@ -219,11 +219,9 @@ MySQL 严格模式下这一行会让整批插入失败，所以导入脚本会**
 > The dataset used in this project is the Book-Crossing dataset collected by
 > Cai-Nicolas Ziegler through a four-week crawl of the BookCrossing.com
 > community (August–September 2004), comprising 271,379 books, 278,858 users
-> and 1,149,780 ratings. The dataset is publicly available for non-commercial
-> research purposes and is used here solely for academic coursework. In
-> accordance with its terms of use, the raw CSV files are not redistributed
-> with this project's source code; they are shared only within the project
-> team, and the dataset is credited to its original author [1][2].
+> and 1,149,780 ratings. The team uses the dataset for academic coursework
+> and credits the original collector and study [1][2]. The source repository
+> contains the retrieval and verification scripts and omits the raw CSV files.
 
 报告致谢（Acknowledgements）部分如需一句话版本：
 
