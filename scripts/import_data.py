@@ -12,7 +12,7 @@ created by db/schema.sql.
 Source : Book-Crossing (C.-N. Ziegler, 2004), research use only.
          See data/README.md for the licence and the download mirror.
 
-Rules implemented (proposal §4.2):
+Rules implemented:
   1. source / licence recorded in data/README.md
   2. ISBN de-duplicated, one row per ISBN
   3. bad publication years -> NULL, counted
@@ -44,8 +44,8 @@ CHUNK = 5000
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Credentials come from the same .env the application uses (proposal 6.5: one
-# place holds the connection settings), so importing needs no second
+# Credentials come from the same .env the application uses, so one file
+# holds the connection settings and importing needs no second
 # undocumented variable. The repository-root .env is what app/db.py reads;
 # app/.env is still accepted for an older local layout. CLI flags win.
 try:
@@ -70,7 +70,7 @@ DATA_DIR_CANDIDATES = (
     os.path.join(os.path.dirname(ROOT), "data-raw"),
 )
 
-# 20 subject words used to tag books by title keyword (proposal §4.3)
+# 20 subject words used to tag books by title keyword
 TAG_RULES = {
     "Fiction": ("novel", "fiction", "story", "tales"),
     "Fantasy": ("fantasy", "dragon", "magic", "wizard"),

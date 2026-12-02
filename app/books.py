@@ -1,7 +1,7 @@
 """Public catalog and lookup endpoints, mounted under /api by create_app.
 
 R3 owns catalog reads. Review/reading-status writes belong to R4; this module
-does not add catalog administration or mutate the R1/R2 handoff data.
+does not add catalog administration or mutate the imported dataset.
 """
 
 from contextlib import contextmanager

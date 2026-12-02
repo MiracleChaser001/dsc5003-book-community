@@ -3,7 +3,7 @@
 Run from the project virtual environment: python scripts/test_r3_api.py
 The script starts a separate local Flask server on an available port, uses
 the project's .env/MySQL data, and writes a credential-free JSON report.
-It does not rebuild the database or change application/handoff files.
+It does not rebuild the database or change application files.
 """
 
 import argparse
@@ -344,7 +344,7 @@ def main():
         failed = sum(row["status"] == "FAIL" for row in records)
         report = {"started_at": started, "finished_at": datetime.now(timezone.utc).isoformat(),
                   "passed": len(records) - failed, "failed": failed, "cleanup_attention": cleanup_failed,
-                  "scope": "R3 live HTTP and local MySQL; manual checks remain in docs/r3-test-cases.md", "cases": records}
+                  "scope": "R3 live HTTP and local MySQL; manual checks remain in TESTING.md", "cases": records}
         report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"\nPASS={report['passed']} FAIL={failed}; report: {report_path}")
         if cleanup_failed:
